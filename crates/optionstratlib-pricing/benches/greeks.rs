@@ -254,14 +254,14 @@ fn bench_selected_float_greeks(c: &mut Criterion) {
         EuropeanInput, GreekField, GreekSet, european_greeks_f32_into, european_greeks_f64_into,
     };
 
-    fn rows<T: From<f32>>() -> Vec<EuropeanInput<T>> {
+    fn rows<T: From<f32>>(years: f32, volatility: f32) -> Vec<EuropeanInput<T>> {
         (85_u16..117)
             .flat_map(|strike| {
                 [OptionStyle::Call, OptionStyle::Put].map(|style| EuropeanInput {
                     spot: 100.0.into(),
                     strike: f32::from(strike).into(),
-                    years: 0.5.into(),
-                    volatility: 0.25.into(),
+                    years: years.into(),
+                    volatility: volatility.into(),
                     rate: 0.0.into(),
                     dividend_yield: 0.0.into(),
                     position_size: 1.0.into(),
@@ -271,8 +271,8 @@ fn bench_selected_float_greeks(c: &mut Criterion) {
             .collect()
     }
 
-    let single = rows::<f32>();
-    let double = rows::<f64>();
+    let single = rows::<f32>(0.5, 0.25);
+    let double = rows::<f64>(0.5, 0.25);
     let mut out32 = Vec::with_capacity(single.len());
     let mut out64 = Vec::with_capacity(double.len());
     let mut group = c.benchmark_group("greeks/selected_float_64");
@@ -302,6 +302,15 @@ fn bench_selected_float_greeks(c: &mut Criterion) {
             })
         });
     }
+    let wings = rows::<f32>(0.05, 0.05);
+    european_greeks_f32_into(&wings, seventeen, &mut out32);
+    assert!(out32.iter().all(Result::is_ok));
+    group.bench_function("f32/selected_17_wings", |b| {
+        b.iter(|| {
+            european_greeks_f32_into(black_box(&wings), seventeen, &mut out32);
+            black_box(&out32);
+        })
+    });
     group.finish();
 }
 

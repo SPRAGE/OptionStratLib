@@ -346,3 +346,52 @@ fn rows_have_identical_values_and_status_in_full_mixed_and_partial_packs() {
         }
     }
 }
+
+#[test]
+fn moderate_wings_preserve_each_field_across_mixed_and_ragged_packs() {
+    let call = EuropeanInput {
+        spot: 100.0_f32,
+        strike: 116.0,
+        years: 0.05,
+        volatility: 0.05,
+        rate: -0.013,
+        dividend_yield: 0.017,
+        position_size: -3.,
+        style: OptionStyle::Call,
+    };
+    let ordinary = EuropeanInput {
+        strike: 100.,
+        volatility: 0.25,
+        years: 0.5,
+        ..call
+    };
+    let outer = EuropeanInput {
+        strike: 145.,
+        ..call
+    };
+    let bad = EuropeanInput {
+        years: -0.1,
+        ..call
+    };
+    let put = EuropeanInput {
+        strike: 86.,
+        style: OptionStyle::Put,
+        ..call
+    };
+    let mixed = [
+        ordinary, outer, call, bad, put, call, ordinary, put, outer, call, bad,
+    ];
+    for fields in [GreekSet::ALL, GreekSet::EMPTY.with(GreekField::Lambda)] {
+        let singles: Vec<_> = mixed
+            .iter()
+            .map(|row| european_greeks_f32(std::slice::from_ref(row), fields)[0])
+            .collect();
+        for width in [1, 3, 4, 5, 7, 8, 9, mixed.len()] {
+            let batched: Vec<_> = mixed
+                .chunks(width)
+                .flat_map(|chunk| european_greeks_f32(chunk, fields))
+                .collect();
+            assert_eq!(batched, singles);
+        }
+    }
+}
