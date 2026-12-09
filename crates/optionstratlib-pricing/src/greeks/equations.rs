@@ -840,7 +840,7 @@ pub(crate) fn position_size(option: &Options) -> Result<Decimal, GreeksError> {
 /// Returns [`GreeksError::PositiveError`] when `quantity × contract_size`
 /// overflows the `Positive` range.
 #[inline]
-fn signed_quantity(option: &Options) -> Result<Decimal, GreeksError> {
+pub(super) fn signed_quantity(option: &Options) -> Result<Decimal, GreeksError> {
     let size = position_size(option)?;
     if option.is_long() {
         Ok(size)
@@ -2022,7 +2022,7 @@ pub fn alpha(option: &Options) -> Result<Decimal, GreeksError> {
 ///
 /// Returns [`GreeksError`] when `gamma / theta` overflows the `Decimal`
 /// range; the raw operator would panic instead.
-fn alpha_from(gamma: Decimal, theta: Decimal) -> Result<Decimal, GreeksError> {
+pub(super) fn alpha_from(gamma: Decimal, theta: Decimal) -> Result<Decimal, GreeksError> {
     match (gamma, theta) {
         (val, _) if val == Decimal::ZERO => Ok(Decimal::ZERO),
         (_, val) if val == Decimal::ZERO => Ok(Decimal::MAX),

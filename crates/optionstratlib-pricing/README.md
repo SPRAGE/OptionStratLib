@@ -77,6 +77,7 @@ asserts its resolved graph.
 |----------|---------|---------------------------------------------------------------------|
 | `clock`  | yes     | The wall clock, forwarded to the crates below. See the `clock` feature of `optionstratlib-core` |
 | `schema` | no      | Derives `utoipa::ToSchema` on pricing types and enables `schema` in core and math |
+| `simd`   | no      | Adds `greeks_batch`, `european_greeks_batch` and `delta_gamma_batch` with four `f64` lanes or eight `f32` lanes |
 
 ## License
 

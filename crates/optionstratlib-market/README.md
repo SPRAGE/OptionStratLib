@@ -64,6 +64,7 @@ asserts its resolved graph.
 | `async`  | no      | `tokio`-backed `*_async` wrappers on `spawn_blocking`; implies `io`   |
 | `synthetic` | no   | `generator_optionchain` / `generator_optionseries`; adds `optionstratlib-simulation` |
 | `schema` | no      | Derives `utoipa::ToSchema` on market types and enables `schema` below |
+| `simd`   | no      | Adds `OptionChain::try_update_greeks_simd` for delta and gamma and `try_update_greek_snapshots_simd` for both full snapshots per strike |
 
 ## License
 

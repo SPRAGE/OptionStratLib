@@ -6,6 +6,7 @@
 //! sweep that multiplies all of it by the strike count.
 //!
 //! Run with `cargo bench -p optionstratlib-pricing --bench greeks`.
+//! Add `--features simd -- greeks/batch` to compare the two SIMD widths and scalar.
 
 use chrono::Utc;
 use criterion::measurement::WallTime;
@@ -176,6 +177,73 @@ fn bench_chain_sweep(c: &mut Criterion) {
                 .map(|o| black_box(o).greeks())
                 .collect::<Result<Vec<_>, _>>()
         });
+    }
+    group.finish();
+    #[cfg(feature = "simd")]
+    bench_greek_batches(c);
+}
+
+#[cfg(feature = "simd")]
+fn bench_greek_batches(c: &mut Criterion) {
+    use optionstratlib_pricing::greeks::{
+        GreekBatchPrecision, delta, delta_gamma_batch, european_greeks_batch, gamma, greeks_batch,
+    };
+
+    let mut group = c.benchmark_group("greeks/batch");
+    for size in CHAIN_SIZES {
+        let options: Vec<_> = (0..size)
+            .map(|i| {
+                let mut option = option_at(pos_or_panic!(85.0 + 30.0 * i as f64 / size as f64));
+                if i % 2 == 1 {
+                    option.option_style = OptionStyle::Put;
+                }
+                option
+            })
+            .collect();
+        group.throughput(Throughput::Elements(size as u64));
+        for (name, mode) in [
+            ("scalar", None),
+            ("f64x4", Some(GreekBatchPrecision::F64x4)),
+            ("f32x8", Some(GreekBatchPrecision::F32x8)),
+        ] {
+            // Every timed call starts from the same Options slice and returns
+            // a newly collected, ordered vector including per-contract status.
+            let snapshot = || {
+                let rows = black_box(options.as_slice());
+                match mode {
+                    Some(p) => greeks_batch(rows, p),
+                    None => rows.iter().map(Greeks::greeks).collect(),
+                }
+            };
+            let european = || {
+                let rows = black_box(options.as_slice());
+                match mode {
+                    Some(p) => european_greeks_batch(rows, p),
+                    None => rows.iter().map(Greeks::european_greeks).collect(),
+                }
+            };
+            let delta_gamma = || {
+                let rows = black_box(options.as_slice());
+                match mode {
+                    Some(p) => delta_gamma_batch(rows, p),
+                    None => rows.iter().map(|row| (delta(row), gamma(row))).collect(),
+                }
+            };
+            assert!(snapshot().iter().all(Result::is_ok), "{name} snapshot");
+            assert!(
+                european().iter().all(Result::is_ok),
+                "{name} European Greeks"
+            );
+            assert!(
+                delta_gamma().iter().all(|(d, g)| d.is_ok() && g.is_ok()),
+                "{name} delta/gamma"
+            );
+            group.bench_function(format!("snapshot/{name}/{size}"), |b| b.iter(&snapshot));
+            group.bench_function(format!("european/{name}/{size}"), |b| b.iter(&european));
+            group.bench_function(format!("delta_gamma/{name}/{size}"), |b| {
+                b.iter(&delta_gamma)
+            });
+        }
     }
     group.finish();
 }

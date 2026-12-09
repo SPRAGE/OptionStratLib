@@ -14,7 +14,8 @@ use optionstratlib_core::model::Positive;
 use optionstratlib_core::model::utils::sub_floor_zero;
 use optionstratlib_core::model::{ExpirationDate, OptionStyle, Options, Side};
 use optionstratlib_core::utils::time::{now, years_to_expiration};
-use optionstratlib_pricing::greeks::{Greeks, GreeksSnapshot, delta, gamma};
+use optionstratlib_pricing::error::GreeksError;
+use optionstratlib_pricing::greeks::{Greek, Greeks, GreeksSnapshot, delta, gamma};
 use optionstratlib_pricing::pricing::OptionPricing;
 use rust_decimal::Decimal;
 use rust_decimal_macros::dec;
@@ -1355,7 +1356,16 @@ impl OptionData {
                 return None;
             }
         };
-        match option.greeks() {
+        self.snapshot_from_greeks(option_style, option.greeks())
+    }
+
+    /// Applies the chain's missing-value conventions to a style's pricing result.
+    pub(super) fn snapshot_from_greeks(
+        &self,
+        option_style: OptionStyle,
+        result: Result<Greek, GreeksError>,
+    ) -> Option<GreeksSnapshot> {
+        match result {
             Ok(greek) => {
                 let mut snapshot = GreeksSnapshot::from(greek);
                 if snapshot.alpha == Some(Decimal::MAX) {

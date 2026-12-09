@@ -3,6 +3,9 @@
    Email: jb@taunais.com
    Date: 26/9/24
 ******************************************************************************/
+#[cfg(feature = "simd")]
+mod simd;
+
 use crate::chains::utils::FindOptimalSide;
 #[cfg(feature = "io")]
 use crate::chains::utils::default_empty_string;

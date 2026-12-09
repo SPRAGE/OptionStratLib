@@ -159,7 +159,7 @@ fmt-check:
 # needs (the integration suites declare `required-features` and are skipped).
 # The final facade matrix (ADR-0002 section 2, ADR-0004 section 2, #549):
 #   no features        `lint` (`cargo test -p optionstratlib --no-default-features`)
-#   each capability    this loop: math, schema, pricing, market, io, async, synthetic,
+#   each capability    this loop: math, schema, pricing, simd, market, io, async, synthetic,
 #                      analytics, strategies, simulation, backtest,
 #                      visualization, and the documented pairs
 #   plotly, static_export  `check-visualization` (one job per surface, #547)
@@ -168,7 +168,7 @@ fmt-check:
 # `check-feature-trees` pins the resolved graph of the no-capability facade,
 # of each capability alone and of the default, and asserts which components
 # and which backends each one may resolve.
-FACADE_FEATURE_SETS := math schema pricing market io async synthetic analytics strategies simulation market,simulation analytics,simulation strategies,simulation backtest visualization market,synthetic
+FACADE_FEATURE_SETS := math schema pricing simd market io async synthetic analytics strategies simulation market,simulation analytics,simulation strategies,simulation backtest visualization market,synthetic market,simd
 
 # Every test source must be reachable from its target root through `mod`
 # declarations, or it never compiles and its tests never run (#633).
@@ -398,7 +398,7 @@ COMPONENT_CRATES := optionstratlib-core optionstratlib-math optionstratlib-prici
 # (`crate:feature`), besides no, default and all features (ADR-0003, #525).
 # Visualization's `plotly` alone is the Plotly surface without static export
 # (#542); `static_export` implies it, so all features covers that one.
-COMPONENT_FEATURE_SETS := optionstratlib-market:io optionstratlib-market:async optionstratlib-market:synthetic optionstratlib-visualization:plotly
+COMPONENT_FEATURE_SETS := optionstratlib-pricing:simd optionstratlib-market:simd optionstratlib-market:io optionstratlib-market:async optionstratlib-market:synthetic optionstratlib-visualization:plotly
 
 # `cargo package` verifies each crate against the others through a temporary
 # local registry. Cargo treats a crate from a registry as immutable: it never

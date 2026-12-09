@@ -17,6 +17,8 @@ use optionstratlib_core::pos_or_panic;
 use optionstratlib_market::chains::utils::OptionDataPriceParams;
 use optionstratlib_market::chains::{FindOptimalSide, OptionChain, OptionChainBuildParams};
 use optionstratlib_market::series::{OptionSeries, OptionSeriesBuildParams};
+#[cfg(feature = "simd")]
+use optionstratlib_pricing::greeks::GreekBatchPrecision;
 use rust_decimal_macros::dec;
 use std::fmt::Debug;
 use std::hint::black_box;
@@ -157,6 +159,8 @@ fn bench_refresh(c: &mut Criterion) {
         let chain = chain(half_width);
         let strikes = chain.options.len();
         group.throughput(Throughput::Elements(strikes as u64));
+        #[cfg(feature = "simd")]
+        bench_simd_refresh(&mut group, &chain);
         group.bench_function(format!("update_greeks/{strikes}"), |bench| {
             bench.iter_batched(
                 || chain.clone(),
@@ -199,6 +203,51 @@ fn bench_refresh(c: &mut Criterion) {
         );
     }
     group.finish();
+}
+
+#[cfg(feature = "simd")]
+fn bench_simd_refresh(group: &mut BenchmarkGroup<'_, WallTime>, fixture: &OptionChain) {
+    let strikes = fixture.options.len();
+    for (backend, precision) in [
+        ("scalar", None),
+        ("f64x4", Some(GreekBatchPrecision::F64x4)),
+        ("f32x8", Some(GreekBatchPrecision::F32x8)),
+    ] {
+        for (name, snapshots) in [("delta_gamma", false), ("snapshots", true)] {
+            let refresh = |chain: &mut OptionChain| match (precision, snapshots) {
+                (None, false) => chain.try_update_greeks(),
+                (None, true) => chain.try_update_greek_snapshots(),
+                (Some(width), false) => chain.try_update_greeks_simd(width),
+                (Some(width), true) => chain.try_update_greek_snapshots_simd(width),
+            };
+            let mut sample = fixture.clone();
+            refresh(&mut sample).expect("the benchmark fixture has a time to expiry");
+            assert!(
+                sample
+                    .options
+                    .iter()
+                    .all(|row| row.delta_call.is_some() && row.gamma.is_some())
+            );
+            if snapshots {
+                assert!(
+                    sample
+                        .options
+                        .iter()
+                        .any(|row| row.greeks_call.is_some() && row.greeks_put.is_some())
+                );
+            }
+            group.bench_function(format!("simd/{name}/{backend}/{strikes}"), |bench| {
+                bench.iter_batched(
+                    || fixture.clone(),
+                    |mut chain| {
+                        refresh(&mut chain).expect("validated fixture");
+                        chain
+                    },
+                    BatchSize::SmallInput,
+                )
+            });
+        }
+    }
 }
 
 fn bench_serialization(c: &mut Criterion) {

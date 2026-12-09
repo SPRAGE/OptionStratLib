@@ -18,13 +18,14 @@ default = ["clock"]
 # The wall clock, on by default: without it this crate reads no clock and
 # `chrono/clock` stays off (#944).
 clock = ["optionstratlib-core/clock"]
+simd = ["dep:wide"]
 # `ToSchema` derives on the pricing types (ADR-0002).
 schema = ["dep:utoipa", "optionstratlib-core/schema", "optionstratlib-math/schema"]
 
 [package.metadata.docs.rs]
 # docs.rs builds the default features, `clock` alone for this crate, so name the
 # optional ones the API documents. Nothing here needs a browser or the network.
-features = ["schema"]
+features = ["schema", "simd"]
 
 [dependencies]
 chrono = { workspace = true }
@@ -40,6 +41,7 @@ serde = { workspace = true }
 statrs = { workspace = true }
 thiserror = { workspace = true }
 tracing = { workspace = true }
+wide = { workspace = true, optional = true }
 utoipa = { workspace = true, optional = true }
 
 [dev-dependencies]

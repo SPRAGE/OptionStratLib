@@ -1130,13 +1130,17 @@ FEATURE_SETS: dict[str, dict[str, tuple[str, frozenset[str]]]] = {
     # `schema` is the only feature that brings `utoipa` (ADR-0002, #628).
     "optionstratlib-core": {"schema": ("schema", frozenset({"utoipa"}))},
     "optionstratlib-math": {"schema": ("schema", frozenset({"utoipa"}))},
-    "optionstratlib-pricing": {"schema": ("schema", frozenset({"utoipa"}))},
+    "optionstratlib-pricing": {
+        "schema": ("schema", frozenset({"utoipa"})),
+        "simd": ("simd", frozenset()),
+    },
     "optionstratlib-simulation": {"schema": ("schema", frozenset({"utoipa"}))},
     "optionstratlib-analytics": {"schema": ("schema", frozenset({"utoipa"}))},
     "optionstratlib-strategies": {"schema": ("schema", frozenset({"utoipa"}))},
     "optionstratlib-backtest": {"schema": ("schema", frozenset({"utoipa"}))},
     "optionstratlib-market": {
         "schema": ("schema", frozenset({"utoipa"})),
+        "simd": ("simd", frozenset()),
         "io": ("io", frozenset({"csv", "zip"})),
         "async": ("async", frozenset({"csv", "zip", "tokio"})),
         # `synthetic` adds the simulation crate, whose own graph is already in
@@ -1150,6 +1154,7 @@ FEATURE_SETS: dict[str, dict[str, tuple[str, frozenset[str]]]] = {
     # those stay forbidden (ADR-0002 section 2, #544, #833).
     "optionstratlib": {
         "visualization": ("visualization", frozenset()),
+        "simd": ("simd", frozenset()),
         "plotly": ("plotly", frozenset({"plotly"})),
         # `async` forwards to the market crate's `tokio` and the facade declares
         # no async package of its own (ADR-0002 section 2, #549).
@@ -1482,6 +1487,7 @@ FACADE_ROUTING = {
 FACADE_EXACT = {
     "math": frozenset({"dep:optionstratlib-math"}),
     "pricing": frozenset({"dep:optionstratlib-pricing", "math"}),
+    "simd": frozenset({"pricing", "optionstratlib-pricing/simd", "optionstratlib-market?/simd"}),
     "market": frozenset({"dep:optionstratlib-market", "pricing"}),
     "analytics": frozenset({"dep:optionstratlib-analytics", "market"}),
     "strategies": frozenset({"dep:optionstratlib-strategies", "analytics"}),

@@ -52,6 +52,8 @@ math = ["dep:optionstratlib-math"]
 # `pricing`, `greeks`, `volatility` and the pricing errors. Resolves no market,
 # I/O, async or visualization package.
 pricing = ["dep:optionstratlib-pricing", "math"]
+# Portable four-lane f64 and eight-lane f32 Greek batches.
+simd = ["pricing", "optionstratlib-pricing/simd", "optionstratlib-market?/simd"]
 # `chains`, `series` and the market errors, without I/O (`io`) or the
 # simulation-backed generators (`synthetic`).
 market = ["dep:optionstratlib-market", "pricing"]
@@ -116,9 +118,8 @@ async = ["market", "io", "optionstratlib-market/async"]
 # docs.rs builds the default features; add the optional ones the API
 # documents. `static_export` builds like any other feature since its export
 # went native (#927): no build script, browser, network or system font (the
-# font ships in optionstratlib-visualization). #930 recorded an offline,
-# warnings-denied documentation build of exactly this selection.
-features = ["plotly", "async", "static_export"]
+# font ships in optionstratlib-visualization).
+features = ["plotly", "async", "static_export", "simd"]
 
 [dependencies]
 optionstratlib-core = { workspace = true }
@@ -304,6 +305,7 @@ serde_json = "1.0"
 csv = { version = "1.4"}
 serde = { version = "1.0", features = ["derive"] }
 rayon = { version = "1.12" }
+wide = "1.7"
 itertools = "0.15"
 zip = "9.4"
 lazy_static = "1.5"

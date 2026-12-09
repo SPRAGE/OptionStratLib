@@ -62,6 +62,9 @@ pub fn optionstratlib_market::chains::chain::OptionChain::vanna_exposure(&self) 
 pub fn optionstratlib_market::chains::chain::OptionChain::vega_exposure(&self) -> core::result::Result<rust_decimal::decimal::Decimal, optionstratlib_market::error::chains::ChainError>
 pub fn optionstratlib_market::chains::chain::OptionChain::veta_exposure(&self) -> core::result::Result<rust_decimal::decimal::Decimal, optionstratlib_market::error::chains::ChainError>
 pub fn optionstratlib_market::chains::chain::OptionChain::vomma_exposure(&self) -> core::result::Result<rust_decimal::decimal::Decimal, optionstratlib_market::error::chains::ChainError>
+impl optionstratlib_market::chains::chain::OptionChain
+pub fn optionstratlib_market::chains::chain::OptionChain::try_update_greek_snapshots_simd(&mut self, optionstratlib_pricing::greeks::GreekBatchPrecision) -> core::result::Result<(), optionstratlib_market::error::chains::ChainError>
+pub fn optionstratlib_market::chains::chain::OptionChain::try_update_greeks_simd(&mut self, optionstratlib_pricing::greeks::GreekBatchPrecision) -> core::result::Result<(), optionstratlib_market::error::chains::ChainError>
 impl core::cmp::Eq for optionstratlib_market::chains::chain::OptionChain
 impl core::cmp::Ord for optionstratlib_market::chains::chain::OptionChain
 pub fn optionstratlib_market::chains::chain::OptionChain::cmp(&self, &Self) -> core::cmp::Ordering
@@ -287,6 +290,9 @@ pub fn optionstratlib_market::chains::chain::OptionChain::vanna_exposure(&self) 
 pub fn optionstratlib_market::chains::chain::OptionChain::vega_exposure(&self) -> core::result::Result<rust_decimal::decimal::Decimal, optionstratlib_market::error::chains::ChainError>
 pub fn optionstratlib_market::chains::chain::OptionChain::veta_exposure(&self) -> core::result::Result<rust_decimal::decimal::Decimal, optionstratlib_market::error::chains::ChainError>
 pub fn optionstratlib_market::chains::chain::OptionChain::vomma_exposure(&self) -> core::result::Result<rust_decimal::decimal::Decimal, optionstratlib_market::error::chains::ChainError>
+impl optionstratlib_market::chains::chain::OptionChain
+pub fn optionstratlib_market::chains::chain::OptionChain::try_update_greek_snapshots_simd(&mut self, optionstratlib_pricing::greeks::GreekBatchPrecision) -> core::result::Result<(), optionstratlib_market::error::chains::ChainError>
+pub fn optionstratlib_market::chains::chain::OptionChain::try_update_greeks_simd(&mut self, optionstratlib_pricing::greeks::GreekBatchPrecision) -> core::result::Result<(), optionstratlib_market::error::chains::ChainError>
 impl core::cmp::Eq for optionstratlib_market::chains::chain::OptionChain
 impl core::cmp::Ord for optionstratlib_market::chains::chain::OptionChain
 pub fn optionstratlib_market::chains::chain::OptionChain::cmp(&self, &Self) -> core::cmp::Ordering

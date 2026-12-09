@@ -67,6 +67,7 @@ component feature.
 
 | Capability | Defining item | Facade path | Facade feature | Component feature |
 | --- | --- | --- | --- | --- |
+| Batch Greeks for four double-precision or eight single-precision positions | `optionstratlib_pricing::greeks::GreekBatchPrecision` | `optionstratlib::greeks::GreekBatchPrecision` | simd | `optionstratlib-pricing/simd` |
 | CSV, JSON and ZIP readers and writers of chains and OHLCV candles | `optionstratlib_market::chains::csv` | `optionstratlib::chains::csv` | io | `optionstratlib-market/io` |
 | `*_async` wrappers over the market I/O | `optionstratlib_market::chains::chain::OptionChain::load_from_csv_async` | `optionstratlib::chains::OptionChain::load_from_csv_async` | async | `optionstratlib-market/async` |
 | Simulation-backed chain generator | `optionstratlib_market::chains::generator_optionchain` | `optionstratlib::chains::generator_optionchain` | synthetic | `optionstratlib-market/synthetic` |
@@ -75,6 +76,8 @@ component feature.
 | PNG and SVG export | `optionstratlib_visualization::visualization::Graph::write_png` | `optionstratlib::visualization::Graph::write_png` | static_export | `optionstratlib-visualization/static_export` |
 | `utoipa::ToSchema` derives on domain types | `optionstratlib_core::model::Options` | `optionstratlib::model::Options` | schema | `optionstratlib-core/schema` |
 | The wall clock: the constructors that read it succeed, `Default` of a position and of a strategy, `ExpirationDate::get_years` and friends | `optionstratlib_core::utils::time::wall_clock` | `optionstratlib::utils::time::wall_clock` | clock | `optionstratlib-core/clock` |
+
+Enabling `market` alongside `simd` also exposes the two SIMD refresh methods on `OptionChain`.
 
 The facade has no `parallel` feature: it was reserved and is retired
 (#832), and `rayon` is a mandatory dependency.

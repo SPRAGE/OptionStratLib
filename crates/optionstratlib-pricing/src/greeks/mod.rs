@@ -152,6 +152,33 @@
 //! [`EuropeanGreeks`](crate::greeks::EuropeanGreeks) documents their units
 //! and the conventions at expiry and zero volatility.
 //!
+//! ## Batches
+//!
+//! Enable the `simd` Cargo feature to calculate independent positions with
+//! four double-precision lanes or eight single-precision lanes. Choose the
+//! width per call. The returned Decimals carry the accuracy of the selected
+//! calculation. Deep wings, narrowly spaced or extreme inputs, and contracts
+//! outside the live European model use the existing scalar calculations.
+//! Both widths fit in a 256-bit AVX register. For a binary built and run on
+//! the same x86 machine, `RUSTFLAGS="-C target-cpu=native"` lets the backend
+//! use the host's instructions. A baseline x86-64 build uses narrower vectors.
+//! The normal CDF uses the same double-precision `erfc` as the scalar code
+//! in each lane.
+//!
+//! ```
+//! # #[cfg(feature = "simd")] {
+//! use optionstratlib_core::model::{OptionStyle, Side};
+//! use optionstratlib_core::model::utils::create_sample_option_simplest;
+//! use optionstratlib_pricing::greeks::{GreekBatchPrecision, greeks_batch};
+//!
+//! let call = create_sample_option_simplest(OptionStyle::Call, Side::Long);
+//! let positions = vec![call; 8];
+//! let result = greeks_batch(&positions, GreekBatchPrecision::F64x4);
+//! assert_eq!(result.len(), positions.len());
+//! assert!(result.iter().all(Result::is_ok));
+//! # }
+//! ```
+//!
 //! ## Curve and Surface Representations
 //!
 //! Projecting these Greeks across strikes, volatilities or horizons
@@ -160,6 +187,8 @@
 //! belong to the market layer: see `OptionChain` in the `optionstratlib`
 //! facade's `chains` module.
 
+#[cfg(feature = "simd")]
+mod batch;
 mod black_76;
 mod equations;
 mod garman_kohlhagen;
@@ -168,6 +197,21 @@ mod legs;
 mod model_impls;
 pub mod numerical;
 mod utils;
+
+#[cfg(feature = "simd")]
+pub use batch::{delta_gamma_batch, european_greeks_batch, greeks_batch};
+/// Floating-point precision for a batch of option positions.
+///
+/// Both widths are available with the `simd` feature. The portable vector
+/// backend uses the instructions available for the compilation target.
+#[cfg(feature = "simd")]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum GreekBatchPrecision {
+    /// Four contracts per vector, with double-precision arithmetic.
+    F64x4,
+    /// Eight contracts per vector, with single-precision arithmetic.
+    F32x8,
+}
 
 pub use black_76::{Black76Greeks, delta_b76, gamma_b76, rho_b76, theta_b76, vega_b76};
 pub use equations::{
