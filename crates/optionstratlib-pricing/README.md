@@ -13,8 +13,11 @@ engine, strategy, plotting, I/O or async runtime.
 | `volatility` | Implied-volatility solvers, volatility models and traits, raw SVI slices and their calibration, butterfly and calendar checks on a grid, a surface calibrated from quotes |
 | `error`      | `PricingError`, `GreeksError`, `VolatilityError`, `SviError`, `StaticArbitrageError`, `ImpliedVolatilitySurfaceError` |
 
-Prices, premia and Greeks cross the public boundary as `rust_decimal::Decimal`
-or `Positive`; `f64` stays inside the numerical kernels.
+The domain APIs use `rust_decimal::Decimal` and `Positive`. For prepared
+European positions, `greeks::float` accepts borrowed floating-point inputs
+and caller-supplied year fractions. Choose named sensitivities with `GreekSet`,
+reuse an output buffer with `european_greeks_f32_into` or `european_greeks_f64_into`,
+and call `try_to_decimal()` on results when Decimal output is needed.
 
 ## Place in the workspace
 
@@ -77,7 +80,7 @@ asserts its resolved graph.
 |----------|---------|---------------------------------------------------------------------|
 | `clock`  | yes     | The wall clock, forwarded to the crates below. See the `clock` feature of `optionstratlib-core` |
 | `schema` | no      | Derives `utoipa::ToSchema` on pricing types and enables `schema` in core and math |
-| `simd`   | no      | Adds `greeks_batch`, `european_greeks_batch` and `delta_gamma_batch` with four `f64` lanes or eight `f32` lanes |
+| `simd`   | no      | Adds `greeks_batch`, `european_greeks_batch` and `delta_gamma_batch` with four `f64` lanes or eight `f32` lanes. Accelerates `greeks::float` batches |
 
 ## License
 

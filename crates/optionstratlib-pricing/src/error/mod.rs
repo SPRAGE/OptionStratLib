@@ -74,7 +74,7 @@ pub(crate) mod surface;
 mod volatility;
 
 pub use arbitrage::StaticArbitrageError;
-pub use greeks::{GreeksError, GreeksResult};
+pub use greeks::{FloatGreeksError, GreeksError, GreeksResult};
 pub use pricing::{PricingError, PricingResult};
 pub use surface::ImpliedVolatilitySurfaceError;
 pub use svi::SviError;

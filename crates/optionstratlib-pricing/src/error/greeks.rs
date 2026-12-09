@@ -49,6 +49,33 @@ use optionstratlib_core::model::ExpirationDateError;
 use optionstratlib_core::model::Positive;
 use thiserror::Error;
 
+/// Invalid market inputs prevent evaluation of the entire position.
+/// Numerical or mathematical limits of individual Greeks are reported in [`crate::greeks::float::GreekValue`].
+#[derive(Clone, Copy, Debug, Eq, PartialEq, thiserror::Error)]
+pub enum FloatGreeksError {
+    /// Spot must be finite and strictly positive.
+    #[error("spot must be finite and positive")]
+    InvalidSpot,
+    /// Strike must be finite and strictly positive.
+    #[error("strike must be finite and positive")]
+    InvalidStrike,
+    /// Time to expiry must be finite and nonnegative.
+    #[error("time to expiry must be finite and nonnegative")]
+    InvalidYears,
+    /// Annual volatility must be finite and nonnegative.
+    #[error("volatility must be finite and nonnegative")]
+    InvalidVolatility,
+    /// The signed interest rate must be finite.
+    #[error("interest rate must be finite")]
+    NonFiniteRate,
+    /// The signed dividend yield must be finite.
+    #[error("dividend yield must be finite")]
+    NonFiniteDividendYield,
+    /// The signed number of underlying units must be finite.
+    #[error("position size must be finite")]
+    NonFinitePositionSize,
+}
+
 /// Represents errors that can occur during options Greek calculations.
 ///
 /// This enum encapsulates the various types of errors that might arise during

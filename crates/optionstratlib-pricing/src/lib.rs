@@ -53,11 +53,11 @@
 //!
 //! ## Numerical boundary
 //!
-//! Prices, premia, strikes, rates and Greeks cross the public boundary as
-//! `rust_decimal::Decimal` or `Positive`. `f64` stays inside the numerical
-//! kernels (the normal distribution, lattice and finite-difference steps).
-//! The only public `f64`s are error diagnostics, which `make
-//! check-float-boundary` enforces (#522). Most kernels bring floats back
+//! The domain APIs take and return `rust_decimal::Decimal` or `Positive`.
+//! [`greeks::float`] accepts prepared floating-point contracts and returns
+//! selected sensitivities with individual validity. Its callers can opt into
+//! Decimal conversion. Public floating-point boundaries are reviewed by
+//! `make check-float-boundary` (#522). Most domain kernels bring floats back
 //! through `optionstratlib_core::model::decimal::finite_decimal`, so a
 //! non-finite intermediate becomes a typed `NonFinite` error; several exotic
 //! pricers still substitute zero for a failed step instead, which #639

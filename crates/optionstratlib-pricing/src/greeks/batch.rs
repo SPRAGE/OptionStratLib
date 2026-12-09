@@ -6,7 +6,7 @@
 //! the same kernel as a full one. Expired, zero-volatility, non-European and
 //! numerically sensitive rows use the corresponding scalar calculation.
 
-mod kernel;
+pub(super) mod kernel;
 
 use super::equations::{alpha_from, signed_quantity};
 use super::{EuropeanGreeks, Greek, GreekBatchPrecision, Greeks, delta, gamma};
@@ -72,19 +72,19 @@ pub fn delta_gamma_batch(
 }
 
 #[derive(Clone, Copy)]
-struct Inputs {
-    spot: f64,
-    strike: f64,
-    time: f64,
-    volatility: f64,
-    rate: f64,
-    dividend: f64,
-    call: bool,
+pub(super) struct Inputs {
+    pub(super) spot: f64,
+    pub(super) strike: f64,
+    pub(super) time: f64,
+    pub(super) volatility: f64,
+    pub(super) rate: f64,
+    pub(super) dividend: f64,
+    pub(super) call: bool,
 }
 
 impl Inputs {
     // Only used for empty lanes. A live ATM call keeps every denominator finite.
-    const PADDING: Self = Self {
+    pub(super) const PADDING: Self = Self {
         spot: 1.0,
         strike: 1.0,
         time: 1.0,
@@ -109,30 +109,35 @@ impl Inputs {
             dividend: decimal_to_f64(option.dividend_yield.to_dec()).ok()?,
             call: option.option_style == OptionStyle::Call,
         };
+        inputs
+            .regular(decimal_to_f64(size.abs()).ok()?, precision)
+            .then_some((inputs, size))
+    }
+
+    pub(super) fn regular(self, size: f64, precision: GreekBatchPrecision) -> bool {
         // Outside these scales, the order in which Decimal weights a density,
         // discounts cash, or divides by a small width can change whether an
         // intermediate rounds to zero or overflows. Preserve those semantics
         // with the scalar implementation. The narrower float also needs a
         // wider minimum sigma*sqrt(T) to resolve nearby strikes.
         let cash = 1e-6..=1e8;
-        let width_squared = inputs.volatility * inputs.volatility * inputs.time;
-        let carry_time = (inputs.rate - inputs.dividend) * inputs.time;
+        let width_squared = self.volatility * self.volatility * self.time;
+        let carry_time = (self.rate - self.dividend) * self.time;
         let min_width_squared = match precision {
             GreekBatchPrecision::F64x4 => 1e-10,
             GreekBatchPrecision::F32x8 => 1e-6,
         };
-        let regular = cash.contains(&inputs.spot)
-            && cash.contains(&inputs.strike)
-            && (1e-8..=1e8).contains(&decimal_to_f64(size.abs()).ok()?)
-            && (1e-6..=100.0).contains(&inputs.time)
-            && (1e-4..=10.0).contains(&inputs.volatility)
+        cash.contains(&self.spot)
+            && cash.contains(&self.strike)
+            && (1e-8..=1e8).contains(&size.abs())
+            && (1e-6..=100.0).contains(&self.time)
+            && (1e-4..=10.0).contains(&self.volatility)
             && width_squared >= min_width_squared
             // A large log and offsetting carry can round to the same lane
             // value even if their true difference materially changes d1.
             && carry_time * carry_time <= 64.0 * width_squared
-            && inputs.rate.abs().max(inputs.dividend) <= 2.0
-            && inputs.rate.abs().max(inputs.dividend) * inputs.time <= 10.0;
-        regular.then_some((inputs, size))
+            && self.rate.abs().max(self.dividend.abs()) <= 2.0
+            && self.rate.abs().max(self.dividend.abs()) * self.time <= 10.0
     }
 }
 

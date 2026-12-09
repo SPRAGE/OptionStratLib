@@ -37,6 +37,14 @@ pub optionstratlib_pricing::error::greeks::DeltaNeutralityErrorKind::SizeMismatc
 pub optionstratlib_pricing::error::greeks::DeltaNeutralityErrorKind::ZeroDelta
 impl core::convert::From<optionstratlib_pricing::error::greeks::DeltaNeutralityErrorKind> for optionstratlib_pricing::error::greeks::GreeksError
 pub fn optionstratlib_pricing::error::greeks::GreeksError::from(optionstratlib_pricing::error::greeks::DeltaNeutralityErrorKind) -> Self
+pub enum optionstratlib_pricing::error::greeks::FloatGreeksError
+pub optionstratlib_pricing::error::greeks::FloatGreeksError::InvalidSpot
+pub optionstratlib_pricing::error::greeks::FloatGreeksError::InvalidStrike
+pub optionstratlib_pricing::error::greeks::FloatGreeksError::InvalidVolatility
+pub optionstratlib_pricing::error::greeks::FloatGreeksError::InvalidYears
+pub optionstratlib_pricing::error::greeks::FloatGreeksError::NonFiniteDividendYield
+pub optionstratlib_pricing::error::greeks::FloatGreeksError::NonFinitePositionSize
+pub optionstratlib_pricing::error::greeks::FloatGreeksError::NonFiniteRate
 pub enum optionstratlib_pricing::error::greeks::GreeksError
 pub optionstratlib_pricing::error::greeks::GreeksError::CalculationError(optionstratlib_pricing::error::greeks::CalculationErrorKind)
 pub optionstratlib_pricing::error::greeks::GreeksError::DeltaNeutrality(optionstratlib_pricing::error::greeks::DeltaNeutralityErrorKind)
@@ -87,6 +95,14 @@ pub optionstratlib_pricing::error::greeks::MathErrorKind::InvalidDomain::reason:
 pub optionstratlib_pricing::error::greeks::MathErrorKind::InvalidDomain::value: f64
 pub optionstratlib_pricing::error::greeks::MathErrorKind::Overflow
 pub type optionstratlib_pricing::error::greeks::GreeksResult<T> = core::result::Result<T, optionstratlib_pricing::error::greeks::GreeksError>
+pub enum optionstratlib_pricing::error::FloatGreeksError
+pub optionstratlib_pricing::error::FloatGreeksError::InvalidSpot
+pub optionstratlib_pricing::error::FloatGreeksError::InvalidStrike
+pub optionstratlib_pricing::error::FloatGreeksError::InvalidVolatility
+pub optionstratlib_pricing::error::FloatGreeksError::InvalidYears
+pub optionstratlib_pricing::error::FloatGreeksError::NonFiniteDividendYield
+pub optionstratlib_pricing::error::FloatGreeksError::NonFinitePositionSize
+pub optionstratlib_pricing::error::FloatGreeksError::NonFiniteRate
 pub enum optionstratlib_pricing::error::GreeksError
 pub optionstratlib_pricing::error::GreeksError::CalculationError(optionstratlib_pricing::error::greeks::CalculationErrorKind)
 pub optionstratlib_pricing::error::GreeksError::DeltaNeutrality(optionstratlib_pricing::error::greeks::DeltaNeutralityErrorKind)
@@ -302,6 +318,75 @@ pub fn optionstratlib_pricing::error::greeks::GreeksError::from(optionstratlib_p
 pub type optionstratlib_pricing::error::GreeksResult<T> = core::result::Result<T, optionstratlib_pricing::error::greeks::GreeksError>
 pub type optionstratlib_pricing::error::PricingResult<T> = core::result::Result<T, optionstratlib_pricing::error::PricingError>
 pub mod optionstratlib_pricing::greeks
+pub mod optionstratlib_pricing::greeks::float
+pub enum optionstratlib_pricing::greeks::float::FloatGreeksError
+pub optionstratlib_pricing::greeks::float::FloatGreeksError::InvalidSpot
+pub optionstratlib_pricing::greeks::float::FloatGreeksError::InvalidStrike
+pub optionstratlib_pricing::greeks::float::FloatGreeksError::InvalidVolatility
+pub optionstratlib_pricing::greeks::float::FloatGreeksError::InvalidYears
+pub optionstratlib_pricing::greeks::float::FloatGreeksError::NonFiniteDividendYield
+pub optionstratlib_pricing::greeks::float::FloatGreeksError::NonFinitePositionSize
+pub optionstratlib_pricing::greeks::float::FloatGreeksError::NonFiniteRate
+#[repr(u8)] pub enum optionstratlib_pricing::greeks::float::GreekField
+pub optionstratlib_pricing::greeks::float::GreekField::Alpha
+pub optionstratlib_pricing::greeks::float::GreekField::Charm
+pub optionstratlib_pricing::greeks::float::GreekField::Color
+pub optionstratlib_pricing::greeks::float::GreekField::Delta
+pub optionstratlib_pricing::greeks::float::GreekField::DualDelta
+pub optionstratlib_pricing::greeks::float::GreekField::DualGamma
+pub optionstratlib_pricing::greeks::float::GreekField::Gamma
+pub optionstratlib_pricing::greeks::float::GreekField::Lambda
+pub optionstratlib_pricing::greeks::float::GreekField::Parmicharma
+pub optionstratlib_pricing::greeks::float::GreekField::Rho
+pub optionstratlib_pricing::greeks::float::GreekField::RhoD
+pub optionstratlib_pricing::greeks::float::GreekField::Speed
+pub optionstratlib_pricing::greeks::float::GreekField::Theta
+pub optionstratlib_pricing::greeks::float::GreekField::Ultima
+pub optionstratlib_pricing::greeks::float::GreekField::Vanna
+pub optionstratlib_pricing::greeks::float::GreekField::Vega
+pub optionstratlib_pricing::greeks::float::GreekField::Vera
+pub optionstratlib_pricing::greeks::float::GreekField::Veta
+pub optionstratlib_pricing::greeks::float::GreekField::Vomma
+pub optionstratlib_pricing::greeks::float::GreekField::Zomma
+impl core::iter::traits::collect::FromIterator<optionstratlib_pricing::greeks::float::GreekField> for optionstratlib_pricing::greeks::float::GreekSet
+pub fn optionstratlib_pricing::greeks::float::GreekSet::from_iter<I: core::iter::traits::collect::IntoIterator<Item = optionstratlib_pricing::greeks::float::GreekField>>(I) -> Self
+pub enum optionstratlib_pricing::greeks::float::GreekValue<T>
+pub optionstratlib_pricing::greeks::float::GreekValue::NotRequested
+pub optionstratlib_pricing::greeks::float::GreekValue::Undefined
+pub optionstratlib_pricing::greeks::float::GreekValue::Unrepresentable
+pub optionstratlib_pricing::greeks::float::GreekValue::Value(T)
+pub struct optionstratlib_pricing::greeks::float::EuropeanInput<T>
+pub optionstratlib_pricing::greeks::float::EuropeanInput::dividend_yield: T
+pub optionstratlib_pricing::greeks::float::EuropeanInput::position_size: T
+pub optionstratlib_pricing::greeks::float::EuropeanInput::rate: T
+pub optionstratlib_pricing::greeks::float::EuropeanInput::spot: T
+pub optionstratlib_pricing::greeks::float::EuropeanInput::strike: T
+pub optionstratlib_pricing::greeks::float::EuropeanInput::style: financial_types::OptionStyle
+pub optionstratlib_pricing::greeks::float::EuropeanInput::volatility: T
+pub optionstratlib_pricing::greeks::float::EuropeanInput::years: T
+pub struct optionstratlib_pricing::greeks::float::GreekSet(_)
+impl optionstratlib_pricing::greeks::float::GreekSet
+pub const optionstratlib_pricing::greeks::float::GreekSet::ADDITIONAL: Self
+pub const optionstratlib_pricing::greeks::float::GreekSet::ALL: Self
+pub const optionstratlib_pricing::greeks::float::GreekSet::DELTA_GAMMA: Self
+pub const optionstratlib_pricing::greeks::float::GreekSet::EMPTY: Self
+pub const optionstratlib_pricing::greeks::float::GreekSet::STANDARD: Self
+pub const fn optionstratlib_pricing::greeks::float::GreekSet::contains(self, optionstratlib_pricing::greeks::float::GreekField) -> bool
+pub fn optionstratlib_pricing::greeks::float::GreekSet::iter(self) -> impl core::iter::traits::iterator::Iterator<Item = optionstratlib_pricing::greeks::float::GreekField>
+pub const fn optionstratlib_pricing::greeks::float::GreekSet::with(self, optionstratlib_pricing::greeks::float::GreekField) -> Self
+pub const fn optionstratlib_pricing::greeks::float::GreekSet::without(self, optionstratlib_pricing::greeks::float::GreekField) -> Self
+impl core::iter::traits::collect::FromIterator<optionstratlib_pricing::greeks::float::GreekField> for optionstratlib_pricing::greeks::float::GreekSet
+pub fn optionstratlib_pricing::greeks::float::GreekSet::from_iter<I: core::iter::traits::collect::IntoIterator<Item = optionstratlib_pricing::greeks::float::GreekField>>(I) -> Self
+pub struct optionstratlib_pricing::greeks::float::GreekValues<T>
+impl<T: core::convert::Into<f64> + core::marker::Copy> optionstratlib_pricing::greeks::float::GreekValues<T>
+pub fn optionstratlib_pricing::greeks::float::GreekValues<T>::try_to_decimal(&self) -> core::result::Result<optionstratlib_pricing::greeks::float::GreekValues<rust_decimal::decimal::Decimal>, optionstratlib_core::error::decimal::DecimalError>
+impl<T: core::marker::Copy> optionstratlib_pricing::greeks::float::GreekValues<T>
+pub const fn optionstratlib_pricing::greeks::float::GreekValues<T>::fields(&self) -> optionstratlib_pricing::greeks::float::GreekSet
+pub fn optionstratlib_pricing::greeks::float::GreekValues<T>::get(&self, optionstratlib_pricing::greeks::float::GreekField) -> optionstratlib_pricing::greeks::float::GreekValue<T>
+pub fn optionstratlib_pricing::greeks::float::european_greeks_f32(&[optionstratlib_pricing::greeks::float::EuropeanInput<f32>], optionstratlib_pricing::greeks::float::GreekSet) -> alloc::vec::Vec<core::result::Result<optionstratlib_pricing::greeks::float::GreekValues<f32>, optionstratlib_pricing::error::greeks::FloatGreeksError>>
+pub fn optionstratlib_pricing::greeks::float::european_greeks_f32_into(&[optionstratlib_pricing::greeks::float::EuropeanInput<f32>], optionstratlib_pricing::greeks::float::GreekSet, &mut alloc::vec::Vec<core::result::Result<optionstratlib_pricing::greeks::float::GreekValues<f32>, optionstratlib_pricing::error::greeks::FloatGreeksError>>)
+pub fn optionstratlib_pricing::greeks::float::european_greeks_f64(&[optionstratlib_pricing::greeks::float::EuropeanInput<f64>], optionstratlib_pricing::greeks::float::GreekSet) -> alloc::vec::Vec<core::result::Result<optionstratlib_pricing::greeks::float::GreekValues<f64>, optionstratlib_pricing::error::greeks::FloatGreeksError>>
+pub fn optionstratlib_pricing::greeks::float::european_greeks_f64_into(&[optionstratlib_pricing::greeks::float::EuropeanInput<f64>], optionstratlib_pricing::greeks::float::GreekSet, &mut alloc::vec::Vec<core::result::Result<optionstratlib_pricing::greeks::float::GreekValues<f64>, optionstratlib_pricing::error::greeks::FloatGreeksError>>)
 pub mod optionstratlib_pricing::greeks::numerical
 pub fn optionstratlib_pricing::greeks::numerical::numerical_delta(&optionstratlib_core::model::option::Options) -> core::result::Result<rust_decimal::decimal::Decimal, optionstratlib_pricing::error::greeks::GreeksError>
 pub fn optionstratlib_pricing::greeks::numerical::numerical_gamma(&optionstratlib_core::model::option::Options) -> core::result::Result<rust_decimal::decimal::Decimal, optionstratlib_pricing::error::greeks::GreeksError>

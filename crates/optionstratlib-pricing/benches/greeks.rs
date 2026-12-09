@@ -248,11 +248,69 @@ fn bench_greek_batches(c: &mut Criterion) {
     group.finish();
 }
 
+/// Prepared native-float inputs and reusable outputs for both public precisions.
+fn bench_selected_float_greeks(c: &mut Criterion) {
+    use optionstratlib_pricing::greeks::float::{
+        EuropeanInput, GreekField, GreekSet, european_greeks_f32_into, european_greeks_f64_into,
+    };
+
+    fn rows<T: From<f32>>() -> Vec<EuropeanInput<T>> {
+        (85_u16..117)
+            .flat_map(|strike| {
+                [OptionStyle::Call, OptionStyle::Put].map(|style| EuropeanInput {
+                    spot: 100.0.into(),
+                    strike: f32::from(strike).into(),
+                    years: 0.5.into(),
+                    volatility: 0.25.into(),
+                    rate: 0.0.into(),
+                    dividend_yield: 0.0.into(),
+                    position_size: 1.0.into(),
+                    style,
+                })
+            })
+            .collect()
+    }
+
+    let single = rows::<f32>();
+    let double = rows::<f64>();
+    let mut out32 = Vec::with_capacity(single.len());
+    let mut out64 = Vec::with_capacity(double.len());
+    let mut group = c.benchmark_group("greeks/selected_float_64");
+    group.throughput(Throughput::Elements(single.len() as u64));
+    let seventeen = GreekSet::ALL
+        .without(GreekField::Alpha)
+        .without(GreekField::Vera)
+        .without(GreekField::Parmicharma);
+    for (name, fields) in [
+        ("delta_gamma", GreekSet::DELTA_GAMMA),
+        ("selected_17", seventeen),
+        ("all", GreekSet::ALL),
+    ] {
+        european_greeks_f32_into(&single, fields, &mut out32);
+        european_greeks_f64_into(&double, fields, &mut out64);
+        assert!(out32.iter().all(Result::is_ok) && out64.iter().all(Result::is_ok));
+        group.bench_function(format!("f32/{name}"), |b| {
+            b.iter(|| {
+                european_greeks_f32_into(black_box(&single), fields, &mut out32);
+                black_box(&out32);
+            })
+        });
+        group.bench_function(format!("f64/{name}"), |b| {
+            b.iter(|| {
+                european_greeks_f64_into(black_box(&double), fields, &mut out64);
+                black_box(&out64);
+            })
+        });
+    }
+    group.finish();
+}
+
 criterion_group!(
     benches,
     bench_single_greeks,
     bench_model_variants,
     bench_kernels,
-    bench_chain_sweep
+    bench_chain_sweep,
+    bench_selected_float_greeks
 );
 criterion_main!(benches);

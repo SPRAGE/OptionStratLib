@@ -214,6 +214,10 @@ fn test_canonical_error_paths_are_component_errors() {
         optionstratlib_pricing::error::GreeksError
     );
     same!(
+        facade::FloatGreeksError,
+        optionstratlib_pricing::error::FloatGreeksError
+    );
+    same!(
         facade::VolatilityError,
         optionstratlib_pricing::error::VolatilityError
     );

@@ -191,6 +191,7 @@
 mod batch;
 mod black_76;
 mod equations;
+pub mod float;
 mod garman_kohlhagen;
 /// Greeks for the leg types, owned by pricing rather than by `model`.
 mod legs;

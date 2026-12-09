@@ -40,6 +40,7 @@ pub use optionstratlib::error::CurveError
 pub use optionstratlib::error::CurvesResult
 pub use optionstratlib::error::DecimalError
 pub use optionstratlib::error::DecimalResult
+pub use optionstratlib::error::FloatGreeksError
 pub use optionstratlib::error::GraphError
 pub use optionstratlib::error::GreeksError
 pub use optionstratlib::error::GreeksResult
