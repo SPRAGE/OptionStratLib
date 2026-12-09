@@ -53,11 +53,11 @@
 //!
 //! ## Numerical boundary
 //!
-//! Prices, premia, strikes, rates and Greeks cross the public boundary as
-//! `rust_decimal::Decimal` or `Positive`. `f64` stays inside the numerical
-//! kernels (the normal distribution, lattice and finite-difference steps).
-//! The only public `f64`s are error diagnostics, which `make
-//! check-float-boundary` enforces (#522). Most kernels bring floats back
+//! The domain API uses `rust_decimal::Decimal` and `Positive`. The checked
+//! [forward](volatility::black_forward_implied_volatility_jaeckel_f64) and
+//! [spot](volatility::european_spot_implied_volatility_jaeckel_f64) IV entry
+//! points also accept primitive quotes and return annualized `f64` volatility.
+//! `make check-float-boundary` records these public exceptions. Most kernels bring floats back
 //! through `optionstratlib_core::model::decimal::finite_decimal`, so a
 //! non-finite intermediate becomes a typed `NonFinite` error; several exotic
 //! pricers still substitute zero for a failed step instead, which #639

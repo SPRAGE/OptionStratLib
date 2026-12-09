@@ -10,6 +10,33 @@ use optionstratlib_core::error::OptionsError;
 use optionstratlib_core::model::Positive;
 use thiserror::Error;
 
+/// Domain and numerical errors for the primitive European implied-volatility solvers.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Error)]
+#[non_exhaustive]
+pub enum FloatIvError {
+    /// The premium must be finite and strictly between intrinsic value and its cap.
+    #[error("the premium must be finite and strictly inside its Black price bounds")]
+    InvalidPrice,
+    /// Spot or forward must be finite and strictly positive.
+    #[error("spot or forward must be finite and positive")]
+    InvalidUnderlying,
+    /// The strike must be finite and strictly positive.
+    #[error("strike must be finite and positive")]
+    InvalidStrike,
+    /// The time to maturity in years must be finite and strictly positive.
+    #[error("time to maturity must be finite and positive")]
+    InvalidMaturity,
+    /// The continuously compounded risk-free rate must be finite.
+    #[error("risk-free rate must be finite")]
+    InvalidRate,
+    /// The continuous dividend yield must be finite.
+    #[error("dividend yield must be finite")]
+    InvalidDividendYield,
+    /// Discounting, normalizing or solving could not resolve a positive finite result.
+    #[error("the price legs or implied volatility could not be resolved in f64")]
+    NumericalFailure,
+}
+
 /// Represents errors that can occur during volatility-related calculations.
 ///
 /// This enum encapsulates various error conditions that may arise during implied volatility

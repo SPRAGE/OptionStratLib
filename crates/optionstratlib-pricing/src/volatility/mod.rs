@@ -185,11 +185,15 @@ mod svi;
 mod traits;
 mod utils;
 
+pub use crate::error::FloatIvError;
 pub use arbitrage::{
     StaticArbitrageReport, StaticArbitrageUnevaluatedPoint, StaticArbitrageViolation,
     TotalVarianceSlice, check_butterfly, check_calendar, check_static_arbitrage,
 };
-pub use jaeckel::{black_forward_implied_volatility_jaeckel, implied_volatility_jaeckel};
+pub use jaeckel::{
+    black_forward_implied_volatility_jaeckel, black_forward_implied_volatility_jaeckel_f64,
+    european_spot_implied_volatility_jaeckel_f64, implied_volatility_jaeckel,
+};
 
 pub use surface::{
     BaselineComparison, ExtrapolationPolicy, ImpliedVolatilitySurface,

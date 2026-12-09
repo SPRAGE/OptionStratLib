@@ -11,10 +11,15 @@ engine, strategy, plotting, I/O or async runtime.
 | `pricing`    | Black-Scholes, Black-76, Garman-Kohlhagen, binomial, Monte Carlo over supplied paths, telegraph, American and exotic kernels; `OptionPricing`; `price_option_with`; `Profit`; solver defaults |
 | `greeks`     | First and higher-order Greeks, `Greeks`, model-specific and numerical Greeks, Greeks of the leg types |
 | `volatility` | Implied-volatility solvers, volatility models and traits, raw SVI slices and their calibration, butterfly and calendar checks on a grid, a surface calibrated from quotes |
-| `error`      | `PricingError`, `GreeksError`, `VolatilityError`, `SviError`, `StaticArbitrageError`, `ImpliedVolatilitySurfaceError` |
+| `error`      | `PricingError`, `GreeksError`, `VolatilityError`, `FloatIvError`, `SviError`, `StaticArbitrageError`, `ImpliedVolatilitySurfaceError` |
 
-Prices, premia and Greeks cross the public boundary as `rust_decimal::Decimal`
-or `Positive`; `f64` stays inside the numerical kernels.
+The domain API accepts `rust_decimal::Decimal` and `Positive`. For callers
+whose quotes already use binary floating point,
+`volatility::black_forward_implied_volatility_jaeckel_f64` takes an
+undiscounted forward premium, and
+`volatility::european_spot_implied_volatility_jaeckel_f64` takes a discounted
+spot premium and signed rates. Both return `Result<f64, FloatIvError>` and
+measure maturity in years.
 
 For European calls and puts, `volatility::implied_volatility_jaeckel` applies
 Peter Jäckel's *Let's Be Rational* to the observed premium of one long unit,
@@ -26,7 +31,7 @@ as a fraction (`0.25` means 25%). They select the
 
 ## European IV accuracy and timing
 
-The `jaeckel_iv` integration test checks all six public entry points against 672
+The `jaeckel_iv` integration test checks all eight public entry points against 672
 independently priced European calls and puts. It also checks the 50-strike
 benchmark chain, a deep-in-the-money call and put, a 600% IV, and a premium
 only `1e-16` above intrinsic value.
@@ -42,7 +47,8 @@ only `1e-16` above intrinsic value.
 
 The fixture has spot 100, 30 days to expiry, a 5% rate, zero dividends and 25%
 volatility. The single call has strike 100. The chain covers strikes 80 through
-129. Forward quotes are prepared before timing. `calculate_iv` receives the
+129. Forward quotes are prepared before timing, including primitive inputs
+for the `black_forward_implied_volatility_jaeckel_f64` benchmark. `calculate_iv` receives the
 undiscounted premium and the forward as its zero-rate underlying.
 
 These are Criterion 0.8.2 point estimates from 40 samples on one pinned AMD

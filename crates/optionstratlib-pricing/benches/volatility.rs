@@ -22,7 +22,8 @@ use optionstratlib_pricing::pricing::{
     OptionPricing, black_forward_implied_volatility, black_scholes,
 };
 use optionstratlib_pricing::volatility::{
-    adjust_volatility, black_forward_implied_volatility_jaeckel, calculate_iv, constant_volatility,
+    adjust_volatility, black_forward_implied_volatility_jaeckel,
+    black_forward_implied_volatility_jaeckel_f64, calculate_iv, constant_volatility,
     ewma_volatility, garch_volatility, historical_volatility, implied_volatility,
     implied_volatility_jaeckel, simulate_heston_volatility, uncertain_volatility_bounds,
 };
@@ -104,18 +105,20 @@ impl IvQuote {
     }
 }
 
-fn bench_iv<E: Debug>(
+fn bench_iv<Q, T: Into<f64>, E: Debug>(
     group: &mut BenchmarkGroup<'_, WallTime>,
     name: &str,
-    quotes: &mut [IvQuote],
-    solve: impl Fn(&mut IvQuote) -> Result<Positive, E>,
+    quotes: &mut [Q],
+    solve: impl Fn(&mut Q) -> Result<T, E>,
 ) {
-    for q in &mut *quotes {
-        let iv = solve(q).expect("the benchmark quote has a finite IV");
+    let expected = f64::try_from(FIXTURE_IV).expect("the fixture IV fits in f64");
+    for (index, q) in quotes.iter_mut().enumerate() {
+        let iv = solve(q)
+            .expect("the benchmark quote has a finite IV")
+            .into();
         assert!(
-            (iv.to_dec() - FIXTURE_IV).abs() <= dec!(1e-8),
-            "{name} recovered {iv} for strike {}, expected {FIXTURE_IV}",
-            q.option.strike_price
+            (iv - expected).abs() <= 1e-8,
+            "{name} recovered {iv} for fixture {index}, expected {FIXTURE_IV}"
         );
     }
     group.bench_function(name, |b| {
@@ -198,6 +201,27 @@ fn bench_implied_volatility(c: &mut Criterion) {
                     q.maturity,
                     q.option.option_style,
                 )
+            },
+        );
+        // Convert once so this arm measures the checked API on native float quotes.
+        let mut float_quotes: Vec<_> = quotes
+            .iter()
+            .map(|q| {
+                (
+                    f64::from(q.undiscounted),
+                    f64::from(q.forward),
+                    f64::from(q.option.strike_price),
+                    f64::from(q.maturity),
+                    q.option.option_style,
+                )
+            })
+            .collect();
+        bench_iv(
+            &mut group,
+            &format!("black_forward_implied_volatility_jaeckel_f64{suffix}"),
+            &mut float_quotes,
+            |&mut (premium, forward, strike, years, style)| {
+                black_forward_implied_volatility_jaeckel_f64(premium, forward, strike, years, style)
             },
         );
     }

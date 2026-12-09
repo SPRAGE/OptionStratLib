@@ -187,8 +187,8 @@ pub use optionstratlib_math::error::{
 /// volatility solvers.
 #[cfg(feature = "pricing")]
 pub use optionstratlib_pricing::error::{
-    GreeksError, GreeksResult, ImpliedVolatilitySurfaceError, PricingError, PricingResult,
-    StaticArbitrageError, SviError, VolatilityError, greeks,
+    FloatIvError, GreeksError, GreeksResult, ImpliedVolatilitySurfaceError, PricingError,
+    PricingResult, StaticArbitrageError, SviError, VolatilityError, greeks,
 };
 
 /// Simulation errors (`optionstratlib-simulation`): random walk generation,

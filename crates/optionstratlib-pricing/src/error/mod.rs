@@ -78,4 +78,4 @@ pub use greeks::{GreeksError, GreeksResult};
 pub use pricing::{PricingError, PricingResult};
 pub use surface::ImpliedVolatilitySurfaceError;
 pub use svi::SviError;
-pub use volatility::VolatilityError;
+pub use volatility::{FloatIvError, VolatilityError};
