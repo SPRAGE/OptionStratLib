@@ -408,6 +408,8 @@ pub use asian::asian_black_scholes;
 pub use barrier::barrier_black_scholes;
 pub use binary::binary_black_scholes;
 pub use binomial_model::{BinomialPricingParams, generate_binomial_tree, price_binomial};
+mod float;
+pub use crate::error::FloatPriceError;
 pub use black_76::{Black76, black_76};
 pub use black_scholes_model::{BlackScholes, black_scholes};
 pub use chooser::chooser_black_scholes;
@@ -420,6 +422,7 @@ pub use everlasting::{
     everlasting_implied_volatility, everlasting_mean_maturity, everlasting_price, everlasting_vega,
 };
 pub use exchange::exchange_black_scholes;
+pub use float::{black_forward_price_f64, european_spot_price_f64};
 pub use funding_network::{
     FUNDING_NETWORK_MAX_ORDER, FundingNetwork, FundingNetworkParams, FundingSchedule, LevyModel,
     funding_network_deltas, funding_network_deltas_with, funding_network_funding,

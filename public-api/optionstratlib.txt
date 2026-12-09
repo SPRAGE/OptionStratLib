@@ -42,6 +42,7 @@ pub use optionstratlib::error::DecimalError
 pub use optionstratlib::error::DecimalResult
 pub use optionstratlib::error::FloatGreeksError
 pub use optionstratlib::error::FloatIvError
+pub use optionstratlib::error::FloatPriceError
 pub use optionstratlib::error::GraphError
 pub use optionstratlib::error::GreeksError
 pub use optionstratlib::error::GreeksResult

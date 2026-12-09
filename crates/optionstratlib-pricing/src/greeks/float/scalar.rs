@@ -294,7 +294,16 @@ fn precise_numerator(
     let log = precise_log_ratio(row.spot, row.strike).multiply(DoubleDouble(log_sign, 0.0));
     let t = DoubleDouble(row.years, 0.0);
     let carry = DoubleDouble::sum(row.rate, -row.dividend_yield);
-    let mut numerator = log.add(carry.multiply(t));
+    let integrated_carry = if carry.0.is_finite() {
+        carry.multiply(t)
+    } else {
+        // Opposite signed rates can overflow on subtraction while both
+        // integrated rates and their sum still fit at a short maturity.
+        DoubleDouble(row.rate, 0.0)
+            .multiply(t)
+            .add(DoubleDouble(-row.dividend_yield, 0.0).multiply(t))
+    };
+    let mut numerator = log.add(integrated_carry);
     if variance_sign != 0.0 {
         let sigma = DoubleDouble(row.volatility, 0.0);
         let variance = sigma.multiply(sigma).multiply(t);
@@ -325,8 +334,7 @@ fn forward_log(row: &EuropeanInput<f64>, log_spot: f64, log_sign: f64) -> Scaled
     let carry = row.rate - row.dividend_yield;
     let time = row.years;
     let combined = carry.mul_add(time, log_spot);
-    if log_spot != 0.0
-        && combined.abs() <= 1e-5 * log_spot.abs()
+    if (!carry.is_finite() || (log_spot != 0.0 && combined.abs() <= 1e-5 * log_spot.abs()))
         && let Some(precise) = precise_numerator(row, log_sign, 0.0)
     {
         return precise;
@@ -899,6 +907,40 @@ fn deterministic(
         _ => Scaled::ZERO,
     };
     Some(value)
+}
+
+/// Unit premium for validated, positive-time inputs whose discounted legs,
+/// total volatility or normalized premium lose precision in binary64.
+pub(crate) fn unit_premium(row: &EuropeanInput<f64>) -> Option<f64> {
+    debug_assert_eq!(row.position_size, 1.0);
+    let call = row.style == OptionStyle::Call;
+    let sign = if call { 1.0 } else { -1.0 };
+    let log_spot = log_moneyness(row.spot, row.strike);
+    let m = forward_log(row, log_spot, 1.0);
+    if !m.fraction.is_finite() {
+        return None;
+    }
+    let premium = if row.volatility == 0.0 {
+        if sign * m.fraction <= 0.0 {
+            return Some(0.0);
+        }
+        let (leg, rate) = if call {
+            (row.spot, row.dividend_yield)
+        } else {
+            (row.strike, row.rate)
+        };
+        (-Scaled::from(row.years) * rate).exponential() * leg * one_minus_exp_minus(m.abs())
+    } else {
+        let live = Live::new(row, log_spot, m, sign);
+        let larger_leg = if call {
+            live.delta() * row.spot
+        } else {
+            -live.strike_probability() * row.strike
+        };
+        larger_leg * one_minus_exp_minus(live.gap())
+    };
+    let price = premium.value();
+    (price.is_finite() && price >= 0.0).then_some(price)
 }
 
 pub(super) fn evaluate(row: &EuropeanInput<f64>, fields: GreekSet) -> GreekValues<f64> {

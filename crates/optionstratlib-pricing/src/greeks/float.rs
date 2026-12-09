@@ -44,6 +44,7 @@ use optionstratlib_core::model::{OptionStyle, decimal::f64_to_decimal};
 use rust_decimal::Decimal;
 
 mod scalar;
+pub(crate) use scalar::unit_premium;
 #[cfg(feature = "simd")]
 mod simd;
 

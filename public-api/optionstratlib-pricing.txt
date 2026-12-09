@@ -111,6 +111,14 @@ pub optionstratlib_pricing::error::FloatIvError::InvalidRate
 pub optionstratlib_pricing::error::FloatIvError::InvalidStrike
 pub optionstratlib_pricing::error::FloatIvError::InvalidUnderlying
 pub optionstratlib_pricing::error::FloatIvError::NumericalFailure
+#[non_exhaustive] pub enum optionstratlib_pricing::error::FloatPriceError
+pub optionstratlib_pricing::error::FloatPriceError::InvalidDividendYield
+pub optionstratlib_pricing::error::FloatPriceError::InvalidMaturity
+pub optionstratlib_pricing::error::FloatPriceError::InvalidRate
+pub optionstratlib_pricing::error::FloatPriceError::InvalidStrike
+pub optionstratlib_pricing::error::FloatPriceError::InvalidUnderlying
+pub optionstratlib_pricing::error::FloatPriceError::InvalidVolatility
+pub optionstratlib_pricing::error::FloatPriceError::NumericalFailure
 pub enum optionstratlib_pricing::error::GreeksError
 pub optionstratlib_pricing::error::GreeksError::CalculationError(optionstratlib_pricing::error::greeks::CalculationErrorKind)
 pub optionstratlib_pricing::error::GreeksError::DeltaNeutrality(optionstratlib_pricing::error::greeks::DeltaNeutralityErrorKind)
@@ -827,6 +835,14 @@ impl optionstratlib_pricing::pricing::unified::Priceable for optionstratlib_core
 pub fn optionstratlib_core::model::option::Options::price<M>(&self, &optionstratlib_pricing::pricing::unified::GenericPricingEngine<M>) -> optionstratlib_pricing::error::PricingResult<positive::positive::Positive> where M: optionstratlib_pricing::pricing::unified::MonteCarloPricer
 pub fn optionstratlib_pricing::pricing::unified::price_option_with<M>(&optionstratlib_core::model::option::Options, &optionstratlib_pricing::pricing::unified::GenericPricingEngine<M>) -> optionstratlib_pricing::error::PricingResult<positive::positive::Positive> where M: optionstratlib_pricing::pricing::unified::MonteCarloPricer
 pub type optionstratlib_pricing::pricing::unified::ClosedFormEngine = optionstratlib_pricing::pricing::unified::GenericPricingEngine<optionstratlib_pricing::pricing::unified::NoMonteCarlo>
+#[non_exhaustive] pub enum optionstratlib_pricing::pricing::FloatPriceError
+pub optionstratlib_pricing::pricing::FloatPriceError::InvalidDividendYield
+pub optionstratlib_pricing::pricing::FloatPriceError::InvalidMaturity
+pub optionstratlib_pricing::pricing::FloatPriceError::InvalidRate
+pub optionstratlib_pricing::pricing::FloatPriceError::InvalidStrike
+pub optionstratlib_pricing::pricing::FloatPriceError::InvalidUnderlying
+pub optionstratlib_pricing::pricing::FloatPriceError::InvalidVolatility
+pub optionstratlib_pricing::pricing::FloatPriceError::NumericalFailure
 #[non_exhaustive] pub enum optionstratlib_pricing::pricing::FundingSchedule
 pub optionstratlib_pricing::pricing::FundingSchedule::Continuous
 pub optionstratlib_pricing::pricing::FundingSchedule::Discrete
@@ -976,10 +992,12 @@ pub fn optionstratlib_pricing::pricing::barrier_black_scholes(&optionstratlib_co
 pub fn optionstratlib_pricing::pricing::binary_black_scholes(&optionstratlib_core::model::option::Options) -> core::result::Result<rust_decimal::decimal::Decimal, optionstratlib_pricing::error::PricingError>
 pub fn optionstratlib_pricing::pricing::black_76(&optionstratlib_core::model::option::Options) -> core::result::Result<rust_decimal::decimal::Decimal, optionstratlib_pricing::error::PricingError>
 pub fn optionstratlib_pricing::pricing::black_forward_implied_volatility(positive::positive::Positive, positive::positive::Positive, positive::positive::Positive, positive::positive::Positive, financial_types::OptionStyle) -> core::result::Result<positive::positive::Positive, optionstratlib_pricing::error::PricingError>
+pub fn optionstratlib_pricing::pricing::black_forward_price_f64(f64, f64, f64, f64, financial_types::OptionStyle) -> core::result::Result<f64, optionstratlib_pricing::pricing::FloatPriceError>
 pub fn optionstratlib_pricing::pricing::black_scholes(&optionstratlib_core::model::option::Options) -> core::result::Result<rust_decimal::decimal::Decimal, optionstratlib_pricing::error::PricingError>
 pub fn optionstratlib_pricing::pricing::chooser_black_scholes(&optionstratlib_core::model::option::Options) -> core::result::Result<rust_decimal::decimal::Decimal, optionstratlib_pricing::error::PricingError>
 pub fn optionstratlib_pricing::pricing::cliquet_black_scholes(&optionstratlib_core::model::option::Options) -> core::result::Result<rust_decimal::decimal::Decimal, optionstratlib_pricing::error::PricingError>
 pub fn optionstratlib_pricing::pricing::compound_black_scholes(&optionstratlib_core::model::option::Options) -> core::result::Result<rust_decimal::decimal::Decimal, optionstratlib_pricing::error::PricingError>
+pub fn optionstratlib_pricing::pricing::european_spot_price_f64(f64, f64, f64, f64, f64, f64, financial_types::OptionStyle) -> core::result::Result<f64, optionstratlib_pricing::pricing::FloatPriceError>
 pub fn optionstratlib_pricing::pricing::everlasting_delta(&optionstratlib_pricing::pricing::everlasting::EverlastingParams) -> core::result::Result<rust_decimal::decimal::Decimal, optionstratlib_pricing::error::PricingError>
 pub fn optionstratlib_pricing::pricing::everlasting_equivalent_maturity(positive::positive::Positive, positive::positive::Positive, core::num::nonzero::NonZeroU32) -> core::result::Result<positive::positive::Positive, optionstratlib_pricing::error::PricingError>
 pub fn optionstratlib_pricing::pricing::everlasting_european_implied_volatility(&optionstratlib_pricing::pricing::everlasting::EverlastingParams, positive::positive::Positive) -> core::result::Result<positive::positive::Positive, optionstratlib_pricing::error::PricingError>

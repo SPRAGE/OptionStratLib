@@ -7,6 +7,33 @@ use optionstratlib_core::model::PositiveError;
 use rust_decimal::Decimal;
 use thiserror::Error;
 
+/// Domain and numerical errors for checked floating-point European prices.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Error)]
+#[non_exhaustive]
+pub enum FloatPriceError {
+    /// Spot or forward must be finite and strictly positive.
+    #[error("spot or forward must be finite and positive")]
+    InvalidUnderlying,
+    /// Strike must be finite and strictly positive.
+    #[error("strike must be finite and positive")]
+    InvalidStrike,
+    /// Time to maturity in years must be finite and nonnegative.
+    #[error("time to maturity must be finite and nonnegative")]
+    InvalidMaturity,
+    /// Annualized volatility must be finite and nonnegative.
+    #[error("volatility must be finite and nonnegative")]
+    InvalidVolatility,
+    /// The continuously compounded interest rate must be finite.
+    #[error("risk-free rate must be finite")]
+    InvalidRate,
+    /// The continuously compounded dividend yield must be finite.
+    #[error("dividend yield must be finite")]
+    InvalidDividendYield,
+    /// The premium could not be resolved as a finite nonnegative binary64 number.
+    #[error("the option premium could not be resolved in f64")]
+    NumericalFailure,
+}
+
 /// Error type for option pricing operations.
 ///
 /// This enum represents the various errors that can occur during option pricing,

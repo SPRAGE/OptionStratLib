@@ -206,6 +206,10 @@ fn test_canonical_error_paths_are_component_errors() {
         optionstratlib_pricing::error::PricingError
     );
     same!(
+        facade::FloatPriceError,
+        optionstratlib_pricing::error::FloatPriceError
+    );
+    same!(
         facade::PricingResult<()>,
         optionstratlib_pricing::error::PricingResult<()>
     );

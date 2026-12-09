@@ -106,6 +106,7 @@ and `optionstratlib::error::OperationErrorKind`.
 | `InterpolationError` | `optionstratlib-math` | `optionstratlib_math::error::InterpolationError` | `optionstratlib::error::InterpolationError` | math | — |
 | `MetricsError` | `optionstratlib-math` | `optionstratlib_math::error::MetricsError` | `optionstratlib::error::MetricsError` | math | — |
 | `PricingError` | `optionstratlib-pricing` | `optionstratlib_pricing::error::PricingError` | `optionstratlib::error::PricingError` | pricing | — |
+| `FloatPriceError` | `optionstratlib-pricing` | `optionstratlib_pricing::error::FloatPriceError` | `optionstratlib::error::FloatPriceError` | pricing | — |
 | `FloatGreeksError` | `optionstratlib-pricing` | `optionstratlib_pricing::error::FloatGreeksError` | `optionstratlib::error::FloatGreeksError` | pricing | `greeks` |
 | `GreeksError` | `optionstratlib-pricing` | `optionstratlib_pricing::error::GreeksError` | `optionstratlib::error::GreeksError` | pricing | `greeks` |
 | `FloatIvError` | `optionstratlib-pricing` | `optionstratlib_pricing::error::FloatIvError` | `optionstratlib::error::FloatIvError` | pricing | — |

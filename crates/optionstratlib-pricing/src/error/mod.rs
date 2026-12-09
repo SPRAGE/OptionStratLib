@@ -75,7 +75,7 @@ mod volatility;
 
 pub use arbitrage::StaticArbitrageError;
 pub use greeks::{FloatGreeksError, GreeksError, GreeksResult};
-pub use pricing::{PricingError, PricingResult};
+pub use pricing::{FloatPriceError, PricingError, PricingResult};
 pub use surface::ImpliedVolatilitySurfaceError;
 pub use svi::SviError;
 pub use volatility::{FloatIvError, VolatilityError};
