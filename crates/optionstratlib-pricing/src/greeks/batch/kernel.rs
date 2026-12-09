@@ -406,6 +406,10 @@ impl<V: Packed<N>, const N: usize> BlackScholes<V, N> {
     }
 
     pub(in crate::greeks) fn lambda(&self) -> V {
+        self.lambda_with_gap(V::MIN_RELATIVE_GAP)
+    }
+
+    pub(in crate::greeks) fn lambda_with_gap(&self, minimum_gap: f64) -> V {
         let cash_delta = self.spot * self.delta;
         let cash_strike = self.strike * self.dual_delta();
         let premium = cash_delta + cash_strike;
@@ -415,7 +419,7 @@ impl<V: Packed<N>, const N: usize> BlackScholes<V, N> {
         let tail_square = wing.select_greater(zero, wing * wing, zero);
         let floor = (cash_delta.abs() + cash_strike.abs())
             * (V::splat(1.0) + tail_square)
-            * V::splat(V::MIN_RELATIVE_GAP);
+            * V::splat(minimum_gap);
         premium.select_greater(floor, cash_delta / premium, V::splat(f64::NAN))
     }
 

@@ -60,6 +60,7 @@ impl Plan {
         &self,
         common: &BlackScholes<V, N>,
         weight: V,
+        lambda_gap: f64,
     ) -> ([[V::Lane; N]; GreekField::FIELDS.len()], u32) {
         let mut columns = [[V::Lane::default(); N]; GreekField::FIELDS.len()];
         let mut finite = V::splat(0.0).finite_mask();
@@ -114,10 +115,67 @@ impl Plan {
             }
         }
         if self.fields.contains(GreekField::Lambda) {
-            save!(Lambda, common.lambda());
+            save!(Lambda, common.lambda_with_gap(lambda_gap));
         }
         (columns, finite.bitmask())
     }
+}
+
+// At |d| <= 16 both tail probabilities and densities are normal in f64.
+// Inputs::regular also bounds discount exponents, notionals and total width.
+const WIDENED_MAX_D: f64 = 16.0;
+
+// The relative gap in the cash legs must exceed this fraction times
+// (1 + OTM argument squared). This bounds error amplification before
+// rounding elasticity to f32. Native f64 callers retain the stricter guard.
+const WIDENED_LAMBDA_GAP: f64 = 1e-6;
+
+type WiderRetry<T, const N: usize> =
+    fn(&Plan, &[Inputs; N], &[f64; N]) -> [Option<GreekValues<T>>; N];
+
+#[allow(
+    clippy::indexing_slicing,
+    clippy::cast_possible_truncation,
+    reason = "each source column has four lanes; the destination is explicitly f32 and checked after narrowing"
+)]
+fn widened_f32(
+    plan: &Plan,
+    inputs: &[Inputs; 8],
+    sizes: &[f64; 8],
+) -> [Option<GreekValues<f32>>; 8] {
+    let mut results = [None; 8];
+    for ((part, weights), output) in inputs
+        .as_chunks::<4>()
+        .0
+        .iter()
+        .zip(sizes.as_chunks::<4>().0)
+        .zip(results.as_chunks_mut::<4>().0)
+    {
+        let common = BlackScholes::<wide::f64x4, 4>::new::<true>(part, plan.needs);
+        let (d1, d2) = common.arguments();
+        let (columns, mut finite) =
+            plan.evaluate(&common, wide::f64x4::new(*weights), WIDENED_LAMBDA_GAP);
+        for (lane, ((slot, d1), d2)) in output
+            .iter_mut()
+            .zip(d1.to_array())
+            .zip(d2.to_array())
+            .enumerate()
+        {
+            if finite & 1 != 0 && d1.abs() <= WIDENED_MAX_D && d2.abs() <= WIDENED_MAX_D {
+                let values = std::array::from_fn(|field| columns[field][lane] as f32);
+                if values.iter().all(|x| x.is_finite()) {
+                    *slot = Some(GreekValues {
+                        requested: plan.fields,
+                        valued: plan.fields,
+                        failed: GreekSet::EMPTY,
+                        values,
+                    });
+                }
+            }
+            finite >>= 1;
+        }
+    }
+    results
 }
 
 pub(super) fn batch_f32(
@@ -125,7 +183,14 @@ pub(super) fn batch_f32(
     fields: GreekSet,
     out: &mut Vec<RowResult<f32>>,
 ) {
-    run::<wide::f32x8, 8>(input, fields, out, GreekBatchPrecision::F32x8, scalar_f32);
+    run::<wide::f32x8, 8>(
+        input,
+        fields,
+        out,
+        GreekBatchPrecision::F32x8,
+        scalar_f32,
+        Some(widened_f32),
+    );
 }
 
 pub(super) fn batch_f64(
@@ -133,7 +198,14 @@ pub(super) fn batch_f64(
     fields: GreekSet,
     out: &mut Vec<RowResult<f64>>,
 ) {
-    run::<wide::f64x4, 4>(input, fields, out, GreekBatchPrecision::F64x4, scalar_f64);
+    run::<wide::f64x4, 4>(
+        input,
+        fields,
+        out,
+        GreekBatchPrecision::F64x4,
+        scalar_f64,
+        None,
+    );
 }
 
 fn run<V: Packed<N>, const N: usize>(
@@ -142,6 +214,7 @@ fn run<V: Packed<N>, const N: usize>(
     out: &mut Vec<RowResult<V::Lane>>,
     precision: GreekBatchPrecision,
     scalar: ScalarRetry<V::Lane>,
+    wider: Option<WiderRetry<V::Lane, N>>,
 ) {
     if fields == GreekSet::EMPTY {
         out.extend(input.iter().map(|row| scalar(row, fields)));
@@ -180,7 +253,8 @@ fn run<V: Packed<N>, const N: usize>(
         }
         let common = BlackScholes::<V, N>::new::<true>(&inputs, plan.needs);
         let (d1, d2) = common.arguments();
-        let (columns, mut finite) = plan.evaluate(&common, V::pack(sizes));
+        let (columns, mut finite) = plan.evaluate(&common, V::pack(sizes), V::MIN_RELATIVE_GAP);
+        let mut widened = None;
         for (lane, (((row, usable), x), y)) in chunk
             .iter()
             .zip(accepted)
@@ -205,6 +279,16 @@ fn run<V: Packed<N>, const N: usize>(
                     failed: GreekSet::EMPTY,
                     values,
                 }));
+            } else if let Some(retry) = wider
+                && usable
+                && x.abs() <= WIDENED_MAX_D
+                && y.abs() <= WIDENED_MAX_D
+            {
+                // Only the failed row consumes the retry. Good neighbors keep their
+                // original f32 values, including at the end of a partial pack.
+                let wide = widened.get_or_insert_with(|| retry(&plan, &inputs, &sizes));
+                let recovered = wide.get(lane).copied().flatten();
+                out.push(recovered.map_or_else(|| scalar(row, fields), Ok));
             } else {
                 out.push(scalar(row, fields));
             }
@@ -215,6 +299,72 @@ fn run<V: Packed<N>, const N: usize>(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn moderate_wings_widen_and_ill_conditioned_elasticity_retries() {
+        use GreekField::Lambda;
+        let wing = EuropeanInput {
+            spot: 100.0_f32,
+            strike: 116.0,
+            years: 0.05,
+            volatility: 0.05,
+            rate: 0.0,
+            dividend_yield: 0.0,
+            position_size: 1.0,
+            style: OptionStyle::Call,
+        };
+        let outer = EuropeanInput {
+            strike: 122.0,
+            ..wing
+        };
+        let narrow = EuropeanInput {
+            years: 1.0,
+            volatility: 0.0011,
+            strike: 101.65,
+            ..wing
+        };
+        let failure = FloatGreeksError::InvalidStrike;
+        let fields = GreekSet::EMPTY.with(Lambda);
+        let mut output = Vec::new();
+        run::<wide::f32x8, 8>(
+            &[wing, outer, narrow],
+            fields,
+            &mut output,
+            GreekBatchPrecision::F32x8,
+            |_, _| Err(FloatGreeksError::InvalidStrike),
+            Some(widened_f32),
+        );
+        // Independent binary128 price and delta give 1201.114502386854 for the
+        // exact binary32 inputs. The other rows exceed the argument or gap limit.
+        assert_eq!(
+            output[0].unwrap().get(Lambda),
+            super::super::GreekValue::Value(1201.1145)
+        );
+        assert_eq!(output[1], Err(failure));
+        assert_eq!(output[2], Err(failure));
+
+        // The unit density rounds to zero in f32. Position weighting in the
+        // widened pack preserves the binary128 reference rounded to f32.
+        let sized = EuropeanInput {
+            strike: 85.0,
+            position_size: 1e8,
+            ..wing
+        };
+        let fields = GreekSet::EMPTY.with(GreekField::Gamma);
+        output.clear();
+        run::<wide::f32x8, 8>(
+            &[sized],
+            fields,
+            &mut output,
+            GreekBatchPrecision::F32x8,
+            |_, _| Err(FloatGreeksError::InvalidStrike),
+            Some(widened_f32),
+        );
+        assert_eq!(
+            output[0].unwrap().get(GreekField::Gamma),
+            super::super::GreekValue::Value(f32::from_bits(0x002e_e492))
+        );
+    }
 
     #[test]
     fn only_requested_cancellations_retry_the_individual_lane() {
@@ -243,6 +393,7 @@ mod tests {
                 &mut output,
                 GreekBatchPrecision::F32x8,
                 |_, _| Err(FloatGreeksError::InvalidStrike),
+                Some(widened_f32),
             );
             output.iter().map(Result::is_ok).collect::<Vec<_>>()
         };

@@ -2,8 +2,12 @@
 //!
 //! Inputs use caller-supplied year fractions and continuously compounded signed
 //! rates and yields. Choose the fields once for a batch. With the `simd` feature,
-//! regular contracts are evaluated together and sensitive rows are retried in
-//! scalar double precision. Both implementations use the same field definitions.
+//! ordinary contracts share a packed evaluation. An `f32` row that loses precision
+//! can retry in `f64x4` when its normal arguments, cash-leg cancellation, and
+//! selected outputs are within range. Deeper wings and ill-conditioned rows use
+//! the extended-range scalar calculation. Each row keeps its precision choice
+//! across batch sizes and neighboring contracts. Results use the requested output
+//! precision. The portable scalar path uses the same field definitions.
 //!
 //! At expiry the spot and strike deltas use the midpoint of the two payoff
 //! slopes at the strike. With time remaining and zero volatility, the same
