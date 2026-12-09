@@ -48,7 +48,8 @@ use optionstratlib_core::error::DecimalError;
 use optionstratlib_core::model::Options;
 use optionstratlib_core::model::Positive;
 use optionstratlib_core::model::decimal::{
-    d_add, d_div, d_exp, d_ln_f64, d_mul, d_powd, d_sqrt, d_sub, decimal_to_f64, f64_to_decimal,
+    d_add, d_div, d_exp, d_ln, d_ln_f64, d_mul, d_powd, d_sqrt, d_sub, decimal_to_f64,
+    f64_to_decimal,
 };
 use optionstratlib_core::utils::time::years_to_expiration;
 use rust_decimal::Decimal;
@@ -175,7 +176,15 @@ pub fn d1(
     let sigma: Decimal = implied_volatility.to_dec();
     let time_to_expiry: Decimal = expiration_date.to_dec();
 
-    let implied_volatility_squared = d_powd(sigma, Decimal::TWO, "greeks::d1::sigma_squared")?;
+    let sqrt_time = d_sqrt(time_to_expiry, "greeks::d1::sqrt_time")?;
+    let denominator = d_mul(sigma, sqrt_time, "greeks::d1::denominator")?;
+    if denominator.is_zero() {
+        return Err(GreeksError::MathError(MathErrorKind::DivisionByZero));
+    }
+    // Squaring a width below 1e-7 leaves fewer than fourteen significant
+    // decimal places, or rounds the variance to zero.
+    const NARROW: Decimal = Decimal::from_parts(1, 0, 0, false, 7);
+    let narrow = sigma < NARROW || denominator < NARROW;
     let ln_price_ratio = match strike_price {
         value if value == Positive::MAX => Decimal::MIN,
         _ => {
@@ -185,6 +194,10 @@ pub fn d1(
                 // `ln` is `-inf`. Represented the same way as the
                 // `Positive::MAX` strike branch above.
                 Decimal::MIN
+            } else if narrow {
+                // When carry cancels the log at the forward strike, errors
+                // in the log are magnified by the inverse volatility width.
+                d_ln(moneyness, "greeks::d1::log_moneyness")?
             } else {
                 // `f64` logarithm (#857): within about 1e-15 relative of
                 // the 28-place series, which cost about 8 µs of a 12 µs
@@ -194,6 +207,51 @@ pub fn d1(
         }
     };
 
+    // Add half the total volatility after standardizing the forward
+    // log-moneyness so the variance is never rounded away.
+    if narrow {
+        let carry_time = d_mul(carry_rate, time_to_expiry, "greeks::d1::drift")?;
+        const NEAR_PARITY: Decimal = Decimal::from_parts(1, 0, 0, false, 14);
+        let standardized = if ln_price_ratio.abs() < NEAR_PARITY && carry_time.abs() < NEAR_PARITY {
+            // S/K can round to one, and ln(1+x) can round to x before a
+            // cancelling carry is added. Form x+bT in cash units first.
+            let gap = d_sub(
+                underlying_price,
+                strike,
+                "greeks::d1::spot_strike_difference",
+            )?;
+            let strike_float = decimal_to_f64(strike)?;
+            let relative = decimal_to_f64(gap)? / strike_float;
+            let cash_carry = d_mul(strike, carry_time, "greeks::d1::cash_carry")?;
+            let linear = if cash_carry.is_zero() || gap.is_zero() {
+                relative + decimal_to_f64(carry_rate)? * decimal_to_f64(time_to_expiry)?
+            } else {
+                let adjusted = d_add(gap, cash_carry, "greeks::d1::carry_adjusted_gap")?;
+                decimal_to_f64(adjusted)? / strike_float
+            };
+            // ln(1+x) - x = -x²/2 + x³/3 + O(x⁴). Even after division by
+            // the smallest nonzero width, the omitted term is below 1e-28.
+            let forward = linear + relative * relative * (relative / 3.0 - 0.5);
+            f64_to_decimal(forward / decimal_to_f64(denominator)?)?
+        } else {
+            let forward = d_add(ln_price_ratio, carry_time, "greeks::d1::numerator")?;
+            forward
+                .checked_div(denominator)
+                .ok_or(GreeksError::MathError(MathErrorKind::Overflow))?
+        };
+        let half_vol = d_div(
+            denominator,
+            Decimal::TWO,
+            "greeks::d1::half_total_volatility",
+        )?;
+        return Ok(d_add(
+            standardized,
+            half_vol,
+            "greeks::d1::small_volatility",
+        )?);
+    }
+
+    let implied_volatility_squared = d_powd(sigma, Decimal::TWO, "greeks::d1::sigma_squared")?;
     let half_variance = d_div(
         implied_volatility_squared,
         Decimal::TWO,
@@ -202,13 +260,6 @@ pub fn d1(
     let rate_vol_term = d_add(carry_rate, half_variance, "greeks::d1::carry_term")?;
     let drift = d_mul(rate_vol_term, time_to_expiry, "greeks::d1::drift")?;
     let numerator = d_add(ln_price_ratio, drift, "greeks::d1::numerator")?;
-    let sqrt_time = d_sqrt(time_to_expiry, "greeks::d1::sqrt_time")?;
-    let denominator = d_mul(sigma, sqrt_time, "greeks::d1::denominator")?;
-
-    if denominator.is_zero() {
-        return Err(GreeksError::MathError(MathErrorKind::DivisionByZero));
-    }
-
     match numerator.checked_div(denominator) {
         Some(result) => Ok(result),
         None => Err(GreeksError::MathError(MathErrorKind::Overflow)),

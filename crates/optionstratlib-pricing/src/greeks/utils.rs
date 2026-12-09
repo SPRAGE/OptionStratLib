@@ -6,7 +6,7 @@
 
 use crate::error::greeks::{DeltaNeutralityErrorKind, GreeksError};
 use optionstratlib_core::model::Positive;
-use optionstratlib_core::model::decimal::{d_add, d_div, d_exp, d_mul, d_powd, d_sub};
+use optionstratlib_core::model::decimal::{d_add, d_div, d_exp, d_mul, d_sub};
 use rust_decimal::Decimal;
 use rust_decimal_macros::dec;
 
@@ -64,8 +64,7 @@ pub const DELTA_THRESHOLD: Decimal = dec!(0.0001);
 /// - The exponent is computed as \(-\frac{x^2}{2}\).
 /// - The PDF value is the product of the normalisation factor and the
 ///   exponential term.
-/// - For very-negative exponents (`pre_pdf < -11.7`) `exp` underflows to
-///   `0` in `Decimal` arithmetic, so we short-circuit to `Decimal::ZERO`.
+/// - Densities smaller than the representable decimal scale round to zero.
 ///
 /// # Errors
 ///
@@ -96,22 +95,14 @@ pub fn n(x: Decimal) -> Result<Decimal, GreeksError> {
     // Precomputed so we avoid the runtime fallible sqrt on Decimal.
     const NORM_FACTOR: Decimal = dec!(0.3989422804014326779399461);
 
-    // `x²` overflows the `Decimal` range for a large `|x|`, and `powd`
-    // panics rather than reporting it. The pdf is already flushed to zero
-    // below `|x| = 4.84` (the `-11.7` cut-off underneath), so anything past
-    // 5 returns zero without ever squaring it.
-    if x.abs() > dec!(5) {
+    // At |x| = 12 the density is below 3e-32. Avoid squaring inputs
+    // whose density is already below Decimal's smallest unit of 1e-28.
+    if x.abs() >= dec!(12) {
         return Ok(Decimal::ZERO);
     }
 
-    let x_squared = d_powd(x, Decimal::TWO, "greeks::n::x_squared")?;
+    let x_squared = d_mul(x, x, "greeks::n::x_squared")?;
     let pre_pdf = -d_div(x_squared, Decimal::TWO, "greeks::n::half_x_squared")?;
-
-    // avoid Exp underflowed
-    if pre_pdf < dec!(-11.7) {
-        return Ok(Decimal::ZERO);
-    }
-
     let pdf = d_exp(pre_pdf, "greeks::n::exp")?;
     Ok(d_mul(NORM_FACTOR, pdf, "greeks::n::normalisation")?) // N(x) = [1 / sqrt(2 * PI)] * e^(-x^2 / 2)
 }
@@ -397,7 +388,7 @@ mod calculate_n_values {
         let calculated_n = n(x).unwrap().to_f64().unwrap();
 
         // Assert that the calculated value is close to the expected value
-        assert_relative_eq!(calculated_n, 0.0, epsilon = 1e-8);
+        assert_relative_eq!(calculated_n, 1.4867195147342977e-6, epsilon = 1e-18);
     }
 
     #[test]
@@ -409,7 +400,7 @@ mod calculate_n_values {
         let calculated_n = n(x).unwrap().to_f64().unwrap();
 
         // Assert that the calculated value is close to the expected value
-        assert_relative_eq!(calculated_n, 0.0, epsilon = 1e-8);
+        assert_relative_eq!(calculated_n, 1.4867195147342977e-6, epsilon = 1e-18);
     }
 
     #[test]

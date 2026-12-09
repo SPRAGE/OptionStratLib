@@ -18,6 +18,14 @@ use rust_decimal::Decimal;
 use serde::{Deserialize, Serialize};
 use std::cell::OnceCell;
 
+mod european;
+mod higher_order;
+mod strike;
+
+pub use european::{
+    EuropeanGreeks, dual_delta, dual_gamma, lambda, parmicharma, speed, ultima, vera, zomma,
+};
+
 /// Represents a complete set of option Greeks, which measure the sensitivity of an option's
 /// price to various market factors.
 ///
@@ -190,15 +198,18 @@ impl From<Greek> for GreeksSnapshot {
 ///
 /// # Sign convention
 ///
-/// Every method here returns the sensitivity of the **aggregate position**: each
+/// The price derivatives are sensitivities of the **aggregate position**: each
 /// leg is signed by its [`Side`] and scaled by its `quantity × contract_size`,
 /// then summed. A
 /// short leg contributes the negative of the equivalent long one, so a
 /// short-premium strategy reports a positive theta when it collects decay.
 ///
-/// The single exception is [`Greeks::alpha`], which sums per-leg `gamma / theta`
-/// ratios. A short negates both terms, so each ratio is invariant under `Side`
-/// by construction.
+/// [`Greeks::alpha`] sums per-leg `gamma / theta` ratios. A short
+/// negates both terms, so each ratio is invariant under `Side`.
+///
+/// [`Greeks::european_greeks`] and its individual methods cover European
+/// options. Their elasticity ([`Greeks::lambda`]) uses the net portfolio
+/// value and the net sensitivity to a proportional move in every spot.
 ///
 /// # Errors
 ///
@@ -215,10 +226,96 @@ pub trait Greeks {
     /// Returns a `GreeksError` if there is an issue retrieving the options.
     fn get_options(&self) -> Result<Vec<&Options>, GreeksError>;
 
-    /// Calculates and returns all Greeks as a single `Greek` struct.
+    /// Computes the eight additional European sensitivities, sharing the pricing kernels per leg.
     ///
-    /// This method provides a convenient way to obtain all Greek values at once.
-    /// It calls each individual Greek calculation method and compiles the results.
+    /// # Errors
+    /// Returns an error for a non-European leg, a singular live forward strike
+    /// at zero volatility, or an unrepresentable calculation. A zero net value
+    /// leaves only [`EuropeanGreeks::lambda`] undefined.
+    fn european_greeks(&self) -> Result<EuropeanGreeks, GreeksError> {
+        european::portfolio(self.get_options()?)
+    }
+
+    /// Portfolio elasticity for a common proportional move in the underlying prices.
+    ///
+    /// # Errors
+    /// Propagates leg errors and returns a division-by-zero error for zero net value.
+    fn lambda(&self) -> Result<Decimal, GreeksError> {
+        european::portfolio_lambda(self.get_options()?)
+    }
+
+    /// Aggregate strike sensitivity under a common unit strike move. See [`dual_delta`].
+    ///
+    /// # Errors
+    /// Propagates leg and checked summation errors.
+    fn dual_delta(&self) -> Result<Decimal, GreeksError> {
+        european::sum(
+            self.get_options()?,
+            dual_delta,
+            "greeks::dual_delta::aggregate",
+        )
+    }
+
+    /// Aggregate strike curvature. See [`dual_gamma`].
+    ///
+    /// # Errors
+    /// Propagates leg and checked summation errors.
+    fn dual_gamma(&self) -> Result<Decimal, GreeksError> {
+        european::sum(
+            self.get_options()?,
+            dual_gamma,
+            "greeks::dual_gamma::aggregate",
+        )
+    }
+
+    /// Aggregate spot derivative of gamma. See [`speed`].
+    ///
+    /// # Errors
+    /// Propagates leg and checked summation errors.
+    fn speed(&self) -> Result<Decimal, GreeksError> {
+        european::sum(self.get_options()?, speed, "greeks::speed::aggregate")
+    }
+
+    /// Aggregate volatility derivative of gamma. See [`zomma`].
+    ///
+    /// # Errors
+    /// Propagates leg and checked summation errors.
+    fn zomma(&self) -> Result<Decimal, GreeksError> {
+        european::sum(self.get_options()?, zomma, "greeks::zomma::aggregate")
+    }
+
+    /// Aggregate volatility derivative of published vomma. See [`ultima`].
+    ///
+    /// # Errors
+    /// Propagates leg and checked summation errors.
+    fn ultima(&self) -> Result<Decimal, GreeksError> {
+        european::sum(self.get_options()?, ultima, "greeks::ultima::aggregate")
+    }
+
+    /// Aggregate volatility derivative of published rho. See [`vera`].
+    ///
+    /// # Errors
+    /// Propagates leg and checked summation errors.
+    fn vera(&self) -> Result<Decimal, GreeksError> {
+        european::sum(self.get_options()?, vera, "greeks::vera::aggregate")
+    }
+
+    /// Aggregate change in daily charm per elapsed calendar day. See [`parmicharma`].
+    ///
+    /// # Errors
+    /// Propagates leg and checked summation errors.
+    fn parmicharma(&self) -> Result<Decimal, GreeksError> {
+        european::sum(
+            self.get_options()?,
+            parmicharma,
+            "greeks::parmicharma::aggregate",
+        )
+    }
+
+    /// Returns the twelve standard position Greeks in a single [`Greek`].
+    ///
+    /// The additional European option sensitivities are available together
+    /// through [`Greeks::european_greeks`].
     ///
     /// # Errors
     ///
@@ -561,6 +658,7 @@ pub(crate) struct BlackScholesKernels {
     r: Decimal,
     d2: OnceCell<Decimal>,
     n_d1: OnceCell<Decimal>,
+    n_d2: OnceCell<Decimal>,
     big_n_d1: OnceCell<Decimal>,
     big_n_neg_d1: OnceCell<Decimal>,
     big_n_d2: OnceCell<Decimal>,
@@ -601,6 +699,7 @@ impl BlackScholesKernels {
             r: option.risk_free_rate,
             d2: OnceCell::new(),
             n_d1: OnceCell::new(),
+            n_d2: OnceCell::new(),
             big_n_d1: OnceCell::new(),
             big_n_neg_d1: OnceCell::new(),
             big_n_d2: OnceCell::new(),
@@ -642,6 +741,10 @@ impl BlackScholesKernels {
     /// Normal pdf at `d1`; the most expensive single kernel.
     fn n_d1(&self) -> Result<Decimal, GreeksError> {
         cached(&self.n_d1, || n(self.d1))
+    }
+
+    fn n_d2(&self) -> Result<Decimal, GreeksError> {
+        cached(&self.n_d2, || n(self.d2()?))
     }
 
     fn big_n_d1(&self) -> Result<Decimal, GreeksError> {
@@ -1000,15 +1103,21 @@ fn delta_with(option: &Options, k: &BlackScholesKernels) -> Result<Decimal, Gree
         Decimal::NEGATIVE_ONE
     };
     let div_date = k.exp_minus_qt()?;
-    let n_d1 = k.big_n_d1()?;
-    let delta = match option.option_style {
-        OptionStyle::Call => d_mul(sign, n_d1, "greeks::delta::call_sign")?,
-        OptionStyle::Put => d_mul(
-            sign,
-            d_sub(n_d1, Decimal::ONE, "greeks::delta::put_shift")?,
-            "greeks::delta::put_sign",
+    // In the far put tail the call CDF approaches one at f64 precision.
+    // Form its complement in Decimal to retain delta and put-call parity.
+    let delta = match (k.d1() > Decimal::from(5), option.option_style) {
+        (true, OptionStyle::Put) => -k.big_n_neg_d1()?,
+        (true, OptionStyle::Call) => d_sub(
+            Decimal::ONE,
+            k.big_n_neg_d1()?,
+            "greeks::delta::call_complement",
         )?,
+        (false, OptionStyle::Call) => k.big_n_d1()?,
+        (false, OptionStyle::Put) => {
+            d_sub(k.big_n_d1()?, Decimal::ONE, "greeks::delta::put_complement")?
+        }
     };
+    let delta = d_mul(sign, delta, "greeks::delta::side")?;
     let delta = d_mul(delta, div_date, "greeks::delta::discounted")?;
     let delta: Decimal = delta.clamp(Decimal::NEGATIVE_ONE, Decimal::ONE);
     let quantity = position_size(option)?;
@@ -1513,14 +1622,34 @@ pub fn vega(option: &Options) -> Result<Decimal, GreeksError> {
 
 /// Vega from precomputed kernels. See [`vega`] for the degenerate branches.
 fn vega_with(option: &Options, k: &BlackScholesKernels) -> Result<Decimal, GreeksError> {
-    let underlying_price: Decimal = option.underlying_price.to_dec();
-
-    let vega = d_mul(
-        underlying_price,
-        k.exp_minus_qt()?,
-        "greeks::vega::discounted_spot",
-    )?;
-    let vega = d_mul(vega, k.n_d1()?, "greeks::vega::pdf")?;
+    let spot_pdf = k.n_d1()?;
+    // S exp(−qτ) φ(d₁) = K exp(−rτ) φ(d₂). Below 1e−20 the Decimal
+    // density has at most eight significant digits. A larger strike-side
+    // density can preserve a representable vega even if the spot PDF is zero.
+    // Since d₂ ≤ d₁, the strike-side PDF can only be larger when d₁ > 0.
+    let strike_pdf = if spot_pdf < Decimal::new(1, 20) && k.d1().is_sign_positive() {
+        let candidate = k.n_d2()?;
+        let threshold = d_mul(spot_pdf, Decimal::TEN, "greeks::vega::tail_threshold")?;
+        (candidate > threshold).then_some(candidate)
+    } else {
+        None
+    };
+    let (discounted_price, pdf) = if let Some(pdf) = strike_pdf {
+        let strike = d_mul(
+            option.strike_price.to_dec(),
+            k.exp_minus_rt()?,
+            "greeks::vega::discounted_strike",
+        )?;
+        (strike, pdf)
+    } else {
+        let spot = d_mul(
+            option.underlying_price.to_dec(),
+            k.exp_minus_qt()?,
+            "greeks::vega::discounted_spot",
+        )?;
+        (spot, spot_pdf)
+    };
+    let vega = d_mul(discounted_price, pdf, "greeks::vega::pdf")?;
     let vega = d_mul(vega, k.sqrt_t().to_dec(), "greeks::vega::sqrt_time")?;
     // percentage of change in volatility
     let vega: Decimal = d_div(vega, Decimal::ONE_HUNDRED, "greeks::vega::per_percent")?;

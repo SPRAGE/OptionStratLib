@@ -44,7 +44,7 @@
 //! ```rust
 //! use rust_decimal_macros::dec;
 //! use optionstratlib_pricing::greeks::{
-//!     delta, gamma, rho, theta, vanna, vega, veta, vomma, charm, color
+//!     Greeks, delta, gamma, rho, theta, vanna, vega, veta, vomma, charm, color
 //! };
 //! use optionstratlib_core::model::{ExpirationDate, Options};
 //! use optionstratlib_core::model::types::{ OptionStyle, OptionType, Side};
@@ -79,6 +79,9 @@
 //! let veta_value = veta(&option);
 //! let charm_value = charm(&option);
 //! let color_value = color(&option);
+//! let european = option.european_greeks()?;
+//! assert_eq!(european.dual_delta, option.dual_delta()?);
+//! # Ok::<(), optionstratlib_pricing::error::GreeksError>(())
 //! ```
 //!
 //! ## Mathematical Background
@@ -141,6 +144,14 @@
 //! - Managing gamma-hedged portfolios where hedge effectiveness changes with time passage
 //! - Anticipating adjustments in dynamic hedging strategies near expiration
 //!
+//! ## Additional European option Greeks
+//!
+//! [`Greeks::european_greeks`](crate::greeks::Greeks::european_greeks) returns
+//! elasticity, dual delta, dual gamma, speed, zomma, ultima, vera and
+//! parmicharma. Each is also available as an individual method or free function.
+//! [`EuropeanGreeks`](crate::greeks::EuropeanGreeks) documents their units
+//! and the conventions at expiry and zero volatility.
+//!
 //! ## Curve and Surface Representations
 //!
 //! Projecting these Greeks across strikes, volatilities or horizons
@@ -160,8 +171,9 @@ mod utils;
 
 pub use black_76::{Black76Greeks, delta_b76, gamma_b76, rho_b76, theta_b76, vega_b76};
 pub use equations::{
-    Greek, Greeks, GreeksSnapshot, alpha, charm, color, delta, gamma, rho, rho_d, theta, vanna,
-    vega, veta, vomma,
+    EuropeanGreeks, Greek, Greeks, GreeksSnapshot, alpha, charm, color, delta, dual_delta,
+    dual_gamma, gamma, lambda, parmicharma, rho, rho_d, speed, theta, ultima, vanna, vega, vera,
+    veta, vomma, zomma,
 };
 pub use garman_kohlhagen::{
     GarmanKohlhagenGreeks, delta_gk, gamma_gk, rho_domestic_gk, rho_foreign_gk, theta_gk, vega_gk,

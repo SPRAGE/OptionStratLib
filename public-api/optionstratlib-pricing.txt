@@ -308,6 +308,20 @@ pub fn optionstratlib_pricing::greeks::numerical::numerical_gamma(&optionstratli
 pub fn optionstratlib_pricing::greeks::numerical::numerical_rho(&optionstratlib_core::model::option::Options) -> core::result::Result<rust_decimal::decimal::Decimal, optionstratlib_pricing::error::greeks::GreeksError>
 pub fn optionstratlib_pricing::greeks::numerical::numerical_theta(&optionstratlib_core::model::option::Options) -> core::result::Result<rust_decimal::decimal::Decimal, optionstratlib_pricing::error::greeks::GreeksError>
 pub fn optionstratlib_pricing::greeks::numerical::numerical_vega(&optionstratlib_core::model::option::Options) -> core::result::Result<rust_decimal::decimal::Decimal, optionstratlib_pricing::error::greeks::GreeksError>
+#[non_exhaustive] pub struct optionstratlib_pricing::greeks::EuropeanGreeks
+pub optionstratlib_pricing::greeks::EuropeanGreeks::dual_delta: rust_decimal::decimal::Decimal
+pub optionstratlib_pricing::greeks::EuropeanGreeks::dual_gamma: rust_decimal::decimal::Decimal
+pub optionstratlib_pricing::greeks::EuropeanGreeks::lambda: core::option::Option<rust_decimal::decimal::Decimal>
+pub optionstratlib_pricing::greeks::EuropeanGreeks::parmicharma: rust_decimal::decimal::Decimal
+pub optionstratlib_pricing::greeks::EuropeanGreeks::speed: rust_decimal::decimal::Decimal
+pub optionstratlib_pricing::greeks::EuropeanGreeks::ultima: rust_decimal::decimal::Decimal
+pub optionstratlib_pricing::greeks::EuropeanGreeks::vera: rust_decimal::decimal::Decimal
+pub optionstratlib_pricing::greeks::EuropeanGreeks::zomma: rust_decimal::decimal::Decimal
+impl utoipa::ToSchema for optionstratlib_pricing::greeks::EuropeanGreeks
+pub fn optionstratlib_pricing::greeks::EuropeanGreeks::name() -> alloc::borrow::Cow<'static, str>
+pub fn optionstratlib_pricing::greeks::EuropeanGreeks::schemas(&mut alloc::vec::Vec<(alloc::string::String, utoipa::openapi::RefOr<utoipa::openapi::schema::Schema>)>)
+impl utoipa::__dev::ComposeSchema for optionstratlib_pricing::greeks::EuropeanGreeks
+pub fn optionstratlib_pricing::greeks::EuropeanGreeks::compose(alloc::vec::Vec<utoipa::openapi::RefOr<utoipa::openapi::schema::Schema>>) -> utoipa::openapi::RefOr<utoipa::openapi::schema::Schema>
 pub struct optionstratlib_pricing::greeks::Greek
 pub optionstratlib_pricing::greeks::Greek::alpha: rust_decimal::decimal::Decimal
 pub optionstratlib_pricing::greeks::Greek::charm: rust_decimal::decimal::Decimal
@@ -377,46 +391,73 @@ pub fn optionstratlib_pricing::greeks::Greeks::alpha(&self) -> core::result::Res
 pub fn optionstratlib_pricing::greeks::Greeks::charm(&self) -> core::result::Result<rust_decimal::decimal::Decimal, optionstratlib_pricing::error::greeks::GreeksError>
 pub fn optionstratlib_pricing::greeks::Greeks::color(&self) -> core::result::Result<rust_decimal::decimal::Decimal, optionstratlib_pricing::error::greeks::GreeksError>
 pub fn optionstratlib_pricing::greeks::Greeks::delta(&self) -> core::result::Result<rust_decimal::decimal::Decimal, optionstratlib_pricing::error::greeks::GreeksError>
+pub fn optionstratlib_pricing::greeks::Greeks::dual_delta(&self) -> core::result::Result<rust_decimal::decimal::Decimal, optionstratlib_pricing::error::greeks::GreeksError>
+pub fn optionstratlib_pricing::greeks::Greeks::dual_gamma(&self) -> core::result::Result<rust_decimal::decimal::Decimal, optionstratlib_pricing::error::greeks::GreeksError>
+pub fn optionstratlib_pricing::greeks::Greeks::european_greeks(&self) -> core::result::Result<optionstratlib_pricing::greeks::EuropeanGreeks, optionstratlib_pricing::error::greeks::GreeksError>
 pub fn optionstratlib_pricing::greeks::Greeks::gamma(&self) -> core::result::Result<rust_decimal::decimal::Decimal, optionstratlib_pricing::error::greeks::GreeksError>
 pub fn optionstratlib_pricing::greeks::Greeks::get_options(&self) -> core::result::Result<alloc::vec::Vec<&optionstratlib_core::model::option::Options>, optionstratlib_pricing::error::greeks::GreeksError>
 pub fn optionstratlib_pricing::greeks::Greeks::greeks(&self) -> core::result::Result<optionstratlib_pricing::greeks::Greek, optionstratlib_pricing::error::greeks::GreeksError>
+pub fn optionstratlib_pricing::greeks::Greeks::lambda(&self) -> core::result::Result<rust_decimal::decimal::Decimal, optionstratlib_pricing::error::greeks::GreeksError>
+pub fn optionstratlib_pricing::greeks::Greeks::parmicharma(&self) -> core::result::Result<rust_decimal::decimal::Decimal, optionstratlib_pricing::error::greeks::GreeksError>
 pub fn optionstratlib_pricing::greeks::Greeks::rho(&self) -> core::result::Result<rust_decimal::decimal::Decimal, optionstratlib_pricing::error::greeks::GreeksError>
 pub fn optionstratlib_pricing::greeks::Greeks::rho_d(&self) -> core::result::Result<rust_decimal::decimal::Decimal, optionstratlib_pricing::error::greeks::GreeksError>
+pub fn optionstratlib_pricing::greeks::Greeks::speed(&self) -> core::result::Result<rust_decimal::decimal::Decimal, optionstratlib_pricing::error::greeks::GreeksError>
 pub fn optionstratlib_pricing::greeks::Greeks::theta(&self) -> core::result::Result<rust_decimal::decimal::Decimal, optionstratlib_pricing::error::greeks::GreeksError>
+pub fn optionstratlib_pricing::greeks::Greeks::ultima(&self) -> core::result::Result<rust_decimal::decimal::Decimal, optionstratlib_pricing::error::greeks::GreeksError>
 pub fn optionstratlib_pricing::greeks::Greeks::vanna(&self) -> core::result::Result<rust_decimal::decimal::Decimal, optionstratlib_pricing::error::greeks::GreeksError>
 pub fn optionstratlib_pricing::greeks::Greeks::vega(&self) -> core::result::Result<rust_decimal::decimal::Decimal, optionstratlib_pricing::error::greeks::GreeksError>
+pub fn optionstratlib_pricing::greeks::Greeks::vera(&self) -> core::result::Result<rust_decimal::decimal::Decimal, optionstratlib_pricing::error::greeks::GreeksError>
 pub fn optionstratlib_pricing::greeks::Greeks::veta(&self) -> core::result::Result<rust_decimal::decimal::Decimal, optionstratlib_pricing::error::greeks::GreeksError>
 pub fn optionstratlib_pricing::greeks::Greeks::vomma(&self) -> core::result::Result<rust_decimal::decimal::Decimal, optionstratlib_pricing::error::greeks::GreeksError>
+pub fn optionstratlib_pricing::greeks::Greeks::zomma(&self) -> core::result::Result<rust_decimal::decimal::Decimal, optionstratlib_pricing::error::greeks::GreeksError>
 impl optionstratlib_pricing::greeks::Greeks for optionstratlib_core::model::option::Options
 pub fn optionstratlib_core::model::option::Options::alpha(&self) -> core::result::Result<rust_decimal::decimal::Decimal, optionstratlib_pricing::error::greeks::GreeksError>
 pub fn optionstratlib_core::model::option::Options::charm(&self) -> core::result::Result<rust_decimal::decimal::Decimal, optionstratlib_pricing::error::greeks::GreeksError>
 pub fn optionstratlib_core::model::option::Options::color(&self) -> core::result::Result<rust_decimal::decimal::Decimal, optionstratlib_pricing::error::greeks::GreeksError>
 pub fn optionstratlib_core::model::option::Options::delta(&self) -> core::result::Result<rust_decimal::decimal::Decimal, optionstratlib_pricing::error::greeks::GreeksError>
+pub fn optionstratlib_core::model::option::Options::dual_delta(&self) -> core::result::Result<rust_decimal::decimal::Decimal, optionstratlib_pricing::error::greeks::GreeksError>
+pub fn optionstratlib_core::model::option::Options::dual_gamma(&self) -> core::result::Result<rust_decimal::decimal::Decimal, optionstratlib_pricing::error::greeks::GreeksError>
+pub fn optionstratlib_core::model::option::Options::european_greeks(&self) -> core::result::Result<optionstratlib_pricing::greeks::EuropeanGreeks, optionstratlib_pricing::error::greeks::GreeksError>
 pub fn optionstratlib_core::model::option::Options::gamma(&self) -> core::result::Result<rust_decimal::decimal::Decimal, optionstratlib_pricing::error::greeks::GreeksError>
 pub fn optionstratlib_core::model::option::Options::get_options(&self) -> core::result::Result<alloc::vec::Vec<&optionstratlib_core::model::option::Options>, optionstratlib_pricing::error::greeks::GreeksError>
 pub fn optionstratlib_core::model::option::Options::greeks(&self) -> core::result::Result<optionstratlib_pricing::greeks::Greek, optionstratlib_pricing::error::greeks::GreeksError>
+pub fn optionstratlib_core::model::option::Options::lambda(&self) -> core::result::Result<rust_decimal::decimal::Decimal, optionstratlib_pricing::error::greeks::GreeksError>
+pub fn optionstratlib_core::model::option::Options::parmicharma(&self) -> core::result::Result<rust_decimal::decimal::Decimal, optionstratlib_pricing::error::greeks::GreeksError>
 pub fn optionstratlib_core::model::option::Options::rho(&self) -> core::result::Result<rust_decimal::decimal::Decimal, optionstratlib_pricing::error::greeks::GreeksError>
 pub fn optionstratlib_core::model::option::Options::rho_d(&self) -> core::result::Result<rust_decimal::decimal::Decimal, optionstratlib_pricing::error::greeks::GreeksError>
+pub fn optionstratlib_core::model::option::Options::speed(&self) -> core::result::Result<rust_decimal::decimal::Decimal, optionstratlib_pricing::error::greeks::GreeksError>
 pub fn optionstratlib_core::model::option::Options::theta(&self) -> core::result::Result<rust_decimal::decimal::Decimal, optionstratlib_pricing::error::greeks::GreeksError>
+pub fn optionstratlib_core::model::option::Options::ultima(&self) -> core::result::Result<rust_decimal::decimal::Decimal, optionstratlib_pricing::error::greeks::GreeksError>
 pub fn optionstratlib_core::model::option::Options::vanna(&self) -> core::result::Result<rust_decimal::decimal::Decimal, optionstratlib_pricing::error::greeks::GreeksError>
 pub fn optionstratlib_core::model::option::Options::vega(&self) -> core::result::Result<rust_decimal::decimal::Decimal, optionstratlib_pricing::error::greeks::GreeksError>
+pub fn optionstratlib_core::model::option::Options::vera(&self) -> core::result::Result<rust_decimal::decimal::Decimal, optionstratlib_pricing::error::greeks::GreeksError>
 pub fn optionstratlib_core::model::option::Options::veta(&self) -> core::result::Result<rust_decimal::decimal::Decimal, optionstratlib_pricing::error::greeks::GreeksError>
 pub fn optionstratlib_core::model::option::Options::vomma(&self) -> core::result::Result<rust_decimal::decimal::Decimal, optionstratlib_pricing::error::greeks::GreeksError>
+pub fn optionstratlib_core::model::option::Options::zomma(&self) -> core::result::Result<rust_decimal::decimal::Decimal, optionstratlib_pricing::error::greeks::GreeksError>
 impl optionstratlib_pricing::greeks::Greeks for optionstratlib_core::model::position::Position
 pub fn optionstratlib_core::model::position::Position::alpha(&self) -> core::result::Result<rust_decimal::decimal::Decimal, optionstratlib_pricing::error::greeks::GreeksError>
 pub fn optionstratlib_core::model::position::Position::charm(&self) -> core::result::Result<rust_decimal::decimal::Decimal, optionstratlib_pricing::error::greeks::GreeksError>
 pub fn optionstratlib_core::model::position::Position::color(&self) -> core::result::Result<rust_decimal::decimal::Decimal, optionstratlib_pricing::error::greeks::GreeksError>
 pub fn optionstratlib_core::model::position::Position::delta(&self) -> core::result::Result<rust_decimal::decimal::Decimal, optionstratlib_pricing::error::greeks::GreeksError>
+pub fn optionstratlib_core::model::position::Position::dual_delta(&self) -> core::result::Result<rust_decimal::decimal::Decimal, optionstratlib_pricing::error::greeks::GreeksError>
+pub fn optionstratlib_core::model::position::Position::dual_gamma(&self) -> core::result::Result<rust_decimal::decimal::Decimal, optionstratlib_pricing::error::greeks::GreeksError>
+pub fn optionstratlib_core::model::position::Position::european_greeks(&self) -> core::result::Result<optionstratlib_pricing::greeks::EuropeanGreeks, optionstratlib_pricing::error::greeks::GreeksError>
 pub fn optionstratlib_core::model::position::Position::gamma(&self) -> core::result::Result<rust_decimal::decimal::Decimal, optionstratlib_pricing::error::greeks::GreeksError>
 pub fn optionstratlib_core::model::position::Position::get_options(&self) -> core::result::Result<alloc::vec::Vec<&optionstratlib_core::model::option::Options>, optionstratlib_pricing::error::greeks::GreeksError>
 pub fn optionstratlib_core::model::position::Position::greeks(&self) -> core::result::Result<optionstratlib_pricing::greeks::Greek, optionstratlib_pricing::error::greeks::GreeksError>
+pub fn optionstratlib_core::model::position::Position::lambda(&self) -> core::result::Result<rust_decimal::decimal::Decimal, optionstratlib_pricing::error::greeks::GreeksError>
+pub fn optionstratlib_core::model::position::Position::parmicharma(&self) -> core::result::Result<rust_decimal::decimal::Decimal, optionstratlib_pricing::error::greeks::GreeksError>
 pub fn optionstratlib_core::model::position::Position::rho(&self) -> core::result::Result<rust_decimal::decimal::Decimal, optionstratlib_pricing::error::greeks::GreeksError>
 pub fn optionstratlib_core::model::position::Position::rho_d(&self) -> core::result::Result<rust_decimal::decimal::Decimal, optionstratlib_pricing::error::greeks::GreeksError>
+pub fn optionstratlib_core::model::position::Position::speed(&self) -> core::result::Result<rust_decimal::decimal::Decimal, optionstratlib_pricing::error::greeks::GreeksError>
 pub fn optionstratlib_core::model::position::Position::theta(&self) -> core::result::Result<rust_decimal::decimal::Decimal, optionstratlib_pricing::error::greeks::GreeksError>
+pub fn optionstratlib_core::model::position::Position::ultima(&self) -> core::result::Result<rust_decimal::decimal::Decimal, optionstratlib_pricing::error::greeks::GreeksError>
 pub fn optionstratlib_core::model::position::Position::vanna(&self) -> core::result::Result<rust_decimal::decimal::Decimal, optionstratlib_pricing::error::greeks::GreeksError>
 pub fn optionstratlib_core::model::position::Position::vega(&self) -> core::result::Result<rust_decimal::decimal::Decimal, optionstratlib_pricing::error::greeks::GreeksError>
+pub fn optionstratlib_core::model::position::Position::vera(&self) -> core::result::Result<rust_decimal::decimal::Decimal, optionstratlib_pricing::error::greeks::GreeksError>
 pub fn optionstratlib_core::model::position::Position::veta(&self) -> core::result::Result<rust_decimal::decimal::Decimal, optionstratlib_pricing::error::greeks::GreeksError>
 pub fn optionstratlib_core::model::position::Position::vomma(&self) -> core::result::Result<rust_decimal::decimal::Decimal, optionstratlib_pricing::error::greeks::GreeksError>
+pub fn optionstratlib_core::model::position::Position::zomma(&self) -> core::result::Result<rust_decimal::decimal::Decimal, optionstratlib_pricing::error::greeks::GreeksError>
 pub trait optionstratlib_pricing::greeks::LegGreeks
 pub fn optionstratlib_pricing::greeks::LegGreeks::delta(&self) -> core::result::Result<rust_decimal::decimal::Decimal, optionstratlib_pricing::error::greeks::GreeksError>
 pub fn optionstratlib_pricing::greeks::LegGreeks::gamma(&self) -> core::result::Result<rust_decimal::decimal::Decimal, optionstratlib_pricing::error::greeks::GreeksError>
@@ -458,24 +499,32 @@ pub fn optionstratlib_pricing::greeks::d2(positive::positive::Positive, positive
 pub fn optionstratlib_pricing::greeks::delta(&optionstratlib_core::model::option::Options) -> core::result::Result<rust_decimal::decimal::Decimal, optionstratlib_pricing::error::greeks::GreeksError>
 pub fn optionstratlib_pricing::greeks::delta_b76(&optionstratlib_core::model::option::Options) -> core::result::Result<rust_decimal::decimal::Decimal, optionstratlib_pricing::error::greeks::GreeksError>
 pub fn optionstratlib_pricing::greeks::delta_gk(&optionstratlib_core::model::option::Options) -> core::result::Result<rust_decimal::decimal::Decimal, optionstratlib_pricing::error::greeks::GreeksError>
+pub fn optionstratlib_pricing::greeks::dual_delta(&optionstratlib_core::model::option::Options) -> core::result::Result<rust_decimal::decimal::Decimal, optionstratlib_pricing::error::greeks::GreeksError>
+pub fn optionstratlib_pricing::greeks::dual_gamma(&optionstratlib_core::model::option::Options) -> core::result::Result<rust_decimal::decimal::Decimal, optionstratlib_pricing::error::greeks::GreeksError>
 pub fn optionstratlib_pricing::greeks::gamma(&optionstratlib_core::model::option::Options) -> core::result::Result<rust_decimal::decimal::Decimal, optionstratlib_pricing::error::greeks::GreeksError>
 pub fn optionstratlib_pricing::greeks::gamma_b76(&optionstratlib_core::model::option::Options) -> core::result::Result<rust_decimal::decimal::Decimal, optionstratlib_pricing::error::greeks::GreeksError>
 pub fn optionstratlib_pricing::greeks::gamma_gk(&optionstratlib_core::model::option::Options) -> core::result::Result<rust_decimal::decimal::Decimal, optionstratlib_pricing::error::greeks::GreeksError>
+pub fn optionstratlib_pricing::greeks::lambda(&optionstratlib_core::model::option::Options) -> core::result::Result<rust_decimal::decimal::Decimal, optionstratlib_pricing::error::greeks::GreeksError>
 pub fn optionstratlib_pricing::greeks::n(rust_decimal::decimal::Decimal) -> core::result::Result<rust_decimal::decimal::Decimal, optionstratlib_pricing::error::greeks::GreeksError>
+pub fn optionstratlib_pricing::greeks::parmicharma(&optionstratlib_core::model::option::Options) -> core::result::Result<rust_decimal::decimal::Decimal, optionstratlib_pricing::error::greeks::GreeksError>
 pub fn optionstratlib_pricing::greeks::rho(&optionstratlib_core::model::option::Options) -> core::result::Result<rust_decimal::decimal::Decimal, optionstratlib_pricing::error::greeks::GreeksError>
 pub fn optionstratlib_pricing::greeks::rho_b76(&optionstratlib_core::model::option::Options) -> core::result::Result<rust_decimal::decimal::Decimal, optionstratlib_pricing::error::greeks::GreeksError>
 pub fn optionstratlib_pricing::greeks::rho_d(&optionstratlib_core::model::option::Options) -> core::result::Result<rust_decimal::decimal::Decimal, optionstratlib_pricing::error::greeks::GreeksError>
 pub fn optionstratlib_pricing::greeks::rho_domestic_gk(&optionstratlib_core::model::option::Options) -> core::result::Result<rust_decimal::decimal::Decimal, optionstratlib_pricing::error::greeks::GreeksError>
 pub fn optionstratlib_pricing::greeks::rho_foreign_gk(&optionstratlib_core::model::option::Options) -> core::result::Result<rust_decimal::decimal::Decimal, optionstratlib_pricing::error::greeks::GreeksError>
+pub fn optionstratlib_pricing::greeks::speed(&optionstratlib_core::model::option::Options) -> core::result::Result<rust_decimal::decimal::Decimal, optionstratlib_pricing::error::greeks::GreeksError>
 pub fn optionstratlib_pricing::greeks::theta(&optionstratlib_core::model::option::Options) -> core::result::Result<rust_decimal::decimal::Decimal, optionstratlib_pricing::error::greeks::GreeksError>
 pub fn optionstratlib_pricing::greeks::theta_b76(&optionstratlib_core::model::option::Options) -> core::result::Result<rust_decimal::decimal::Decimal, optionstratlib_pricing::error::greeks::GreeksError>
 pub fn optionstratlib_pricing::greeks::theta_gk(&optionstratlib_core::model::option::Options) -> core::result::Result<rust_decimal::decimal::Decimal, optionstratlib_pricing::error::greeks::GreeksError>
+pub fn optionstratlib_pricing::greeks::ultima(&optionstratlib_core::model::option::Options) -> core::result::Result<rust_decimal::decimal::Decimal, optionstratlib_pricing::error::greeks::GreeksError>
 pub fn optionstratlib_pricing::greeks::vanna(&optionstratlib_core::model::option::Options) -> core::result::Result<rust_decimal::decimal::Decimal, optionstratlib_pricing::error::greeks::GreeksError>
 pub fn optionstratlib_pricing::greeks::vega(&optionstratlib_core::model::option::Options) -> core::result::Result<rust_decimal::decimal::Decimal, optionstratlib_pricing::error::greeks::GreeksError>
 pub fn optionstratlib_pricing::greeks::vega_b76(&optionstratlib_core::model::option::Options) -> core::result::Result<rust_decimal::decimal::Decimal, optionstratlib_pricing::error::greeks::GreeksError>
 pub fn optionstratlib_pricing::greeks::vega_gk(&optionstratlib_core::model::option::Options) -> core::result::Result<rust_decimal::decimal::Decimal, optionstratlib_pricing::error::greeks::GreeksError>
+pub fn optionstratlib_pricing::greeks::vera(&optionstratlib_core::model::option::Options) -> core::result::Result<rust_decimal::decimal::Decimal, optionstratlib_pricing::error::greeks::GreeksError>
 pub fn optionstratlib_pricing::greeks::veta(&optionstratlib_core::model::option::Options) -> core::result::Result<rust_decimal::decimal::Decimal, optionstratlib_pricing::error::greeks::GreeksError>
 pub fn optionstratlib_pricing::greeks::vomma(&optionstratlib_core::model::option::Options) -> core::result::Result<rust_decimal::decimal::Decimal, optionstratlib_pricing::error::greeks::GreeksError>
+pub fn optionstratlib_pricing::greeks::zomma(&optionstratlib_core::model::option::Options) -> core::result::Result<rust_decimal::decimal::Decimal, optionstratlib_pricing::error::greeks::GreeksError>
 pub mod optionstratlib_pricing::pricing
 pub mod optionstratlib_pricing::pricing::american
 pub fn optionstratlib_pricing::pricing::american::barone_adesi_whaley(positive::positive::Positive, positive::positive::Positive, positive::positive::Positive, rust_decimal::decimal::Decimal, positive::positive::Positive, positive::positive::Positive, &financial_types::OptionStyle) -> core::result::Result<rust_decimal::decimal::Decimal, optionstratlib_pricing::error::PricingError>
