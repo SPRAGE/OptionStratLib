@@ -48,16 +48,19 @@
 //!   raw SVI slices with their weighted calibration, butterfly and calendar
 //!   checks on a grid, and a surface calibrated from bid and ask quotes.
 //! - [`error`]: [`error::PricingError`], [`error::GreeksError`],
-//!   [`error::VolatilityError`], [`error::SviError`],
+//!   [`error::FloatGreeksError`], [`error::VolatilityError`], [`error::FloatIvError`], [`error::SviError`],
 //!   [`error::StaticArbitrageError`] and [`error::ImpliedVolatilitySurfaceError`].
 //!
 //! ## Numerical boundary
 //!
-//! The domain APIs take and return `rust_decimal::Decimal` or `Positive`.
-//! [`greeks::float`] accepts prepared floating-point contracts and returns
-//! selected sensitivities with individual validity. Its callers can opt into
-//! Decimal conversion. Public floating-point boundaries are reviewed by
-//! `make check-float-boundary` (#522). Most domain kernels bring floats back
+//! The domain APIs use `rust_decimal::Decimal` and `Positive`.
+//! [`greeks::float`] accepts prepared floating-point contracts, returns
+//! selected sensitivities with individual validity, and supports explicit
+//! Decimal conversion. The checked
+//! [forward](volatility::black_forward_implied_volatility_jaeckel_f64) and
+//! [spot](volatility::european_spot_implied_volatility_jaeckel_f64) IV entry
+//! points accept primitive quotes and return annualized `f64` volatility.
+//! `make check-float-boundary` records these public exceptions. Most domain kernels bring floats back
 //! through `optionstratlib_core::model::decimal::finite_decimal`, so a
 //! non-finite intermediate becomes a typed `NonFinite` error; several exotic
 //! pricers still substitute zero for a failed step instead, which #639

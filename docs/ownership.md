@@ -48,7 +48,7 @@ the tables with the code; the check names the row that drifted.
 | Geometry: construction, interpolation, intersection | `optionstratlib_math::geometrics` | `optionstratlib::geometrics` | `ConstructionParams` | math | public |
 | Pricing models (Black-Scholes, binomial, Monte Carlo, telegraph, exotics) | `optionstratlib_pricing::pricing` | `optionstratlib::pricing` | `BinomialPricingParams` | pricing | public |
 | Greeks | `optionstratlib_pricing::greeks` | `optionstratlib::greeks` | `GreeksSnapshot` | pricing | public |
-| Volatility: implied-volatility solvers, estimators, smiles, SVI slices, static arbitrage checks on a grid, surfaces calibrated from quotes | `optionstratlib_pricing::volatility` | `optionstratlib::volatility` | `VolatilitySmile` | pricing | public |
+| Volatility: bracketed Newton and Jäckel implied-volatility solvers, estimators, smiles, SVI slices, static arbitrage checks on a grid, surfaces calibrated from quotes | `optionstratlib_pricing::volatility` | `optionstratlib::volatility` | `VolatilitySmile` | pricing | public |
 | Simulation: random walks, stochastic processes, the quadratic rough Heston model, simulators, exit policies | `optionstratlib_simulation::simulation` | `optionstratlib::simulation` | `ExitPolicy` | simulation | public |
 | Market data: option chains | `optionstratlib_market::chains` | `optionstratlib::chains` | `OptionChain` | market | public |
 | Market data: option series | `optionstratlib_market::series` | `optionstratlib::series` | `OptionSeries` | market | public |
@@ -108,6 +108,7 @@ and `optionstratlib::error::OperationErrorKind`.
 | `PricingError` | `optionstratlib-pricing` | `optionstratlib_pricing::error::PricingError` | `optionstratlib::error::PricingError` | pricing | — |
 | `FloatGreeksError` | `optionstratlib-pricing` | `optionstratlib_pricing::error::FloatGreeksError` | `optionstratlib::error::FloatGreeksError` | pricing | `greeks` |
 | `GreeksError` | `optionstratlib-pricing` | `optionstratlib_pricing::error::GreeksError` | `optionstratlib::error::GreeksError` | pricing | `greeks` |
+| `FloatIvError` | `optionstratlib-pricing` | `optionstratlib_pricing::error::FloatIvError` | `optionstratlib::error::FloatIvError` | pricing | — |
 | `VolatilityError` | `optionstratlib-pricing` | `optionstratlib_pricing::error::VolatilityError` | `optionstratlib::error::VolatilityError` | pricing | — |
 | `SviError` | `optionstratlib-pricing` | `optionstratlib_pricing::error::SviError` | `optionstratlib::error::SviError` | pricing | — |
 | `StaticArbitrageError` | `optionstratlib-pricing` | `optionstratlib_pricing::error::StaticArbitrageError` | `optionstratlib::error::StaticArbitrageError` | pricing | — |

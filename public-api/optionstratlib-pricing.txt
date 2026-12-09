@@ -103,6 +103,14 @@ pub optionstratlib_pricing::error::FloatGreeksError::InvalidYears
 pub optionstratlib_pricing::error::FloatGreeksError::NonFiniteDividendYield
 pub optionstratlib_pricing::error::FloatGreeksError::NonFinitePositionSize
 pub optionstratlib_pricing::error::FloatGreeksError::NonFiniteRate
+#[non_exhaustive] pub enum optionstratlib_pricing::error::FloatIvError
+pub optionstratlib_pricing::error::FloatIvError::InvalidDividendYield
+pub optionstratlib_pricing::error::FloatIvError::InvalidMaturity
+pub optionstratlib_pricing::error::FloatIvError::InvalidPrice
+pub optionstratlib_pricing::error::FloatIvError::InvalidRate
+pub optionstratlib_pricing::error::FloatIvError::InvalidStrike
+pub optionstratlib_pricing::error::FloatIvError::InvalidUnderlying
+pub optionstratlib_pricing::error::FloatIvError::NumericalFailure
 pub enum optionstratlib_pricing::error::GreeksError
 pub optionstratlib_pricing::error::GreeksError::CalculationError(optionstratlib_pricing::error::greeks::CalculationErrorKind)
 pub optionstratlib_pricing::error::GreeksError::DeltaNeutrality(optionstratlib_pricing::error::greeks::DeltaNeutralityErrorKind)
@@ -1015,6 +1023,14 @@ pub fn optionstratlib_pricing::pricing::spread_black_scholes(&optionstratlib_cor
 pub fn optionstratlib_pricing::pricing::telegraph<R: rand_core::Rng + ?core::marker::Sized>(&optionstratlib_core::model::option::Options, core::num::nonzero::NonZeroUsize, core::num::nonzero::NonZeroUsize, core::option::Option<rust_decimal::decimal::Decimal>, core::option::Option<rust_decimal::decimal::Decimal>, optionstratlib_pricing::pricing::telegraph::RegimeVolatility, &mut R) -> core::result::Result<rust_decimal::decimal::Decimal, optionstratlib_pricing::error::PricingError>
 pub type optionstratlib_pricing::pricing::ClosedFormEngine = optionstratlib_pricing::pricing::unified::GenericPricingEngine<optionstratlib_pricing::pricing::unified::NoMonteCarlo>
 pub mod optionstratlib_pricing::volatility
+#[non_exhaustive] pub enum optionstratlib_pricing::volatility::FloatIvError
+pub optionstratlib_pricing::volatility::FloatIvError::InvalidDividendYield
+pub optionstratlib_pricing::volatility::FloatIvError::InvalidMaturity
+pub optionstratlib_pricing::volatility::FloatIvError::InvalidPrice
+pub optionstratlib_pricing::volatility::FloatIvError::InvalidRate
+pub optionstratlib_pricing::volatility::FloatIvError::InvalidStrike
+pub optionstratlib_pricing::volatility::FloatIvError::InvalidUnderlying
+pub optionstratlib_pricing::volatility::FloatIvError::NumericalFailure
 #[non_exhaustive] pub enum optionstratlib_pricing::volatility::QuoteRejectionReason
 pub optionstratlib_pricing::volatility::QuoteRejectionReason::AboveVolatilityCap
 pub optionstratlib_pricing::volatility::QuoteRejectionReason::BelowVolatilityFloor
@@ -1296,6 +1312,8 @@ pub trait optionstratlib_pricing::volatility::VolatilitySmile
 pub fn optionstratlib_pricing::volatility::VolatilitySmile::smile(&self) -> optionstratlib_math::curves::curve::Curve
 pub fn optionstratlib_pricing::volatility::adjust_volatility(positive::positive::Positive, optionstratlib_core::utils::time::TimeFrame, optionstratlib_core::utils::time::TimeFrame) -> core::result::Result<positive::positive::Positive, optionstratlib_pricing::error::VolatilityError>
 pub fn optionstratlib_pricing::volatility::annualized_volatility(positive::positive::Positive, optionstratlib_core::utils::time::TimeFrame) -> core::result::Result<positive::positive::Positive, optionstratlib_pricing::error::VolatilityError>
+pub fn optionstratlib_pricing::volatility::black_forward_implied_volatility_jaeckel(positive::positive::Positive, positive::positive::Positive, positive::positive::Positive, positive::positive::Positive, financial_types::OptionStyle) -> core::result::Result<positive::positive::Positive, optionstratlib_pricing::error::VolatilityError>
+pub fn optionstratlib_pricing::volatility::black_forward_implied_volatility_jaeckel_f64(f64, f64, f64, f64, financial_types::OptionStyle) -> core::result::Result<f64, optionstratlib_pricing::volatility::FloatIvError>
 pub fn optionstratlib_pricing::volatility::calculate_iv(positive::positive::Positive, positive::positive::Positive, financial_types::OptionStyle, positive::positive::Positive, positive::positive::Positive, alloc::string::String) -> core::result::Result<positive::positive::Positive, optionstratlib_pricing::error::VolatilityError>
 pub fn optionstratlib_pricing::volatility::calibrate_svi(&[optionstratlib_pricing::volatility::SviObservation], positive::positive::Positive, positive::positive::Positive, &optionstratlib_pricing::volatility::SviCalibrationConfig) -> core::result::Result<optionstratlib_pricing::volatility::SviFit, optionstratlib_pricing::error::SviError>
 pub fn optionstratlib_pricing::volatility::check_butterfly<S: optionstratlib_pricing::volatility::TotalVarianceSlice>(&S, &[rust_decimal::decimal::Decimal]) -> core::result::Result<optionstratlib_pricing::volatility::StaticArbitrageReport, optionstratlib_pricing::error::StaticArbitrageError>
@@ -1303,10 +1321,12 @@ pub fn optionstratlib_pricing::volatility::check_calendar<S: optionstratlib_pric
 pub fn optionstratlib_pricing::volatility::check_static_arbitrage<S: optionstratlib_pricing::volatility::TotalVarianceSlice>(&[S], &[rust_decimal::decimal::Decimal]) -> core::result::Result<optionstratlib_pricing::volatility::StaticArbitrageReport, optionstratlib_pricing::error::StaticArbitrageError>
 pub fn optionstratlib_pricing::volatility::constant_volatility(&[rust_decimal::decimal::Decimal]) -> core::result::Result<positive::positive::Positive, optionstratlib_pricing::error::VolatilityError>
 pub fn optionstratlib_pricing::volatility::de_annualized_volatility(positive::positive::Positive, optionstratlib_core::utils::time::TimeFrame) -> core::result::Result<positive::positive::Positive, optionstratlib_pricing::error::VolatilityError>
+pub fn optionstratlib_pricing::volatility::european_spot_implied_volatility_jaeckel_f64(f64, f64, f64, f64, f64, f64, financial_types::OptionStyle) -> core::result::Result<f64, optionstratlib_pricing::volatility::FloatIvError>
 pub fn optionstratlib_pricing::volatility::ewma_volatility(&[rust_decimal::decimal::Decimal], rust_decimal::decimal::Decimal) -> core::result::Result<alloc::vec::Vec<positive::positive::Positive>, optionstratlib_pricing::error::VolatilityError>
 pub fn optionstratlib_pricing::volatility::garch_volatility(&[rust_decimal::decimal::Decimal], rust_decimal::decimal::Decimal, rust_decimal::decimal::Decimal, rust_decimal::decimal::Decimal) -> core::result::Result<alloc::vec::Vec<positive::positive::Positive>, optionstratlib_pricing::error::VolatilityError>
 pub fn optionstratlib_pricing::volatility::historical_volatility(&[rust_decimal::decimal::Decimal], usize) -> core::result::Result<alloc::vec::Vec<positive::positive::Positive>, optionstratlib_pricing::error::VolatilityError>
 pub fn optionstratlib_pricing::volatility::implied_volatility(positive::positive::Positive, &mut optionstratlib_core::model::option::Options, i64) -> core::result::Result<positive::positive::Positive, optionstratlib_pricing::error::VolatilityError>
+pub fn optionstratlib_pricing::volatility::implied_volatility_jaeckel(positive::positive::Positive, &optionstratlib_core::model::option::Options) -> core::result::Result<positive::positive::Positive, optionstratlib_pricing::error::VolatilityError>
 pub fn optionstratlib_pricing::volatility::simulate_heston_volatility<R: rand_core::Rng + ?core::marker::Sized>(rust_decimal::decimal::Decimal, rust_decimal::decimal::Decimal, rust_decimal::decimal::Decimal, rust_decimal::decimal::Decimal, rust_decimal::decimal::Decimal, usize, &mut R) -> core::result::Result<alloc::vec::Vec<positive::positive::Positive>, optionstratlib_pricing::error::VolatilityError>
 pub fn optionstratlib_pricing::volatility::uncertain_volatility_bounds(&optionstratlib_core::model::option::Options, positive::positive::Positive, positive::positive::Positive) -> core::result::Result<(rust_decimal::decimal::Decimal, rust_decimal::decimal::Decimal), optionstratlib_pricing::error::VolatilityError>
 pub fn optionstratlib_pricing::volatility::volatility_for_dt(positive::positive::Positive, positive::positive::Positive, optionstratlib_core::utils::time::TimeFrame, optionstratlib_core::utils::time::TimeFrame) -> core::result::Result<positive::positive::Positive, optionstratlib_pricing::error::VolatilityError>
