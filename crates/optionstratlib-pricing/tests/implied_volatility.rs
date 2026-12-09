@@ -21,10 +21,10 @@
 //!
 //! Before #859 P4 the first was a bisection to a `1e-5` price tolerance and
 //! a `1e-4` bracket, and the other two a grid search over `σ = i / 1000`.
-//! The round trips below still hold those bounds; the realistic-grid test
-//! holds the shared solver to `1e-12` relative. Error paths cover an expired
-//! option, a target at the volatility floor, a target above the bracket and
-//! targets outside the no-arbitrage band (#652).
+//! The round trips below still hold those bounds. The realistic grid checks
+//! relative IV accuracy down to `1e-12`, subject to price resolution. Error
+//! paths cover an expired option, a target at the volatility floor, a target
+//! above the bracket and targets outside the no-arbitrage band (#652).
 //!
 //! # Sources
 //!
@@ -44,8 +44,13 @@
 //! whose price is almost all intrinsic value) it requires `κ · 1e-13`
 //! (`ε_price` measured at up to `1.1e-14`), and
 //! beyond that (vega vanishes, `σ` is not identifiable from the price) it
-//! checks nothing. For the bisection-era round trips: within the bracket
-//! floor `1e-4`, or `IV_TOLERANCE / ν` where `ν < 0.2` (skipped, counted).
+//! checks nothing. In the far out-of-the-money wing, the pricer rounds both
+//! normal probabilities to `Decimal` before weighting them by discounted
+//! spot and strike. If this absolute price resolution dominates, the test
+//! checks both the implied volatility within `resolution / (ν σ)` and the
+//! repriced premium within that resolution. The bisection-era round trips
+//! use the bracket floor `1e-4`, or `IV_TOLERANCE / ν` where `ν < 0.2`
+//! (skipped, counted).
 
 use optionstratlib_core::model::types::{OptionStyle, OptionType, Side};
 use optionstratlib_core::model::{ExpirationDate, Options, Positive};
@@ -210,6 +215,7 @@ fn test_bisection_round_trip_short_side_recovers_volatility() {
 fn test_shared_solver_recovers_volatility_on_realistic_grid() {
     let tight = dec!(1e-12);
     let mut tight_checked = 0usize;
+    let mut resolution_checked = 0usize;
     for strike in [70.0, 80.0, 90.0, 95.0, 100.0, 105.0, 110.0, 120.0, 130.0] {
         for days in [7.0, 30.0, 91.0, 182.5, 365.0, 730.0] {
             for vol in [0.08, 0.15, 0.25, 0.40, 0.70, 1.20] {
@@ -227,11 +233,20 @@ fn test_shared_solver_recovers_volatility_on_realistic_grid() {
                         if kappa > dec!(1e4) {
                             continue;
                         }
-                        let bound = if kappa <= dec!(50) {
+                        let relative_bound = if kappa <= dec!(50) {
                             tight
                         } else {
                             kappa * dec!(1e-13)
                         };
+                        // Comparing two prices allows one rounding tick per CDF
+                        // and one per weighted leg. The grid's nonnegative rates
+                        // and yields bound discounted spot and strike by S and K.
+                        let price_resolution = (long.underlying_price.to_dec()
+                            + long.strike_price.to_dec()
+                            + Decimal::TWO)
+                            * dec!(1e-28);
+                        let resolution_bound = price_resolution / slope;
+                        let bound = relative_bound.max(resolution_bound);
                         let ctx = format!(
                             "{style:?} k={strike} days={days} vol={vol} r={rate} kappa={kappa}"
                         );
@@ -258,7 +273,7 @@ fn test_shared_solver_recovers_volatility_on_realistic_grid() {
                                     opt.calculate_implied_volatility(target),
                                     "calculate_implied_volatility",
                                 ));
-                                if kappa <= dec!(50) {
+                                if bound == tight {
                                     tight_checked += 1;
                                 }
                             }
@@ -269,6 +284,20 @@ fn test_shared_solver_recovers_volatility_on_realistic_grid() {
                                 error <= bound,
                                 "{ctx}: recovered {solved}, error {error} > {bound}"
                             );
+                            if resolution_bound > relative_bound {
+                                let repriced = ok(
+                                    black_scholes(&Options {
+                                        implied_volatility: solved,
+                                        ..long.clone()
+                                    }),
+                                    "reprice at recovered IV",
+                                );
+                                assert!(
+                                    (repriced - price).abs() <= price_resolution,
+                                    "{ctx}: repriced {repriced}, target {price}, resolution {price_resolution}"
+                                );
+                                resolution_checked += 1;
+                            }
                         }
                     }
                 }
@@ -278,6 +307,10 @@ fn test_shared_solver_recovers_volatility_on_realistic_grid() {
     assert!(
         tight_checked >= 1000,
         "only {tight_checked} points held to 1e-12"
+    );
+    assert!(
+        resolution_checked > 0,
+        "no resolution-limited premiums tested"
     );
 }
 
