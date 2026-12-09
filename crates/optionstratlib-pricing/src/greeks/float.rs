@@ -33,7 +33,8 @@
 //! # Ok::<(), Box<dyn std::error::Error>>(())
 //! ```
 
-pub use crate::error::FloatGreeksError;
+/// A row validation error from the [pricing error module](crate::error::FloatGreeksError).
+pub type FloatGreeksError = crate::error::FloatGreeksError;
 use optionstratlib_core::error::DecimalError;
 use optionstratlib_core::model::{OptionStyle, decimal::f64_to_decimal};
 use rust_decimal::Decimal;
