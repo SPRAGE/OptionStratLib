@@ -16,6 +16,16 @@ const VETA_SCALE: f64 = 252.0 * 100.0;
 const INV_SQRT_TAU: f64 = 0.398_942_280_401_432_7;
 const LN_SQRT_TAU: f64 = 0.918_938_533_204_672_7;
 
+// Every caller has a normal binary64 power of two (-1022..=1023).
+// Construct its exponent field exactly; powi uses a general exponentiation.
+#[allow(
+    clippy::cast_sign_loss,
+    reason = "adding the IEEE exponent bias gives 1..=2046"
+)]
+fn normal_power_of_two(exponent: i32) -> f64 {
+    f64::from_bits(((exponent + 1023) as u64) << 52)
+}
+
 /// A binary64 significand with a wider exponent. A unit Greek, a normal
 /// probability, or a discount can lie outside binary64 even when the final
 /// sized derivative fits. Round at the output boundary.
@@ -47,8 +57,10 @@ impl Scaled {
         match self.exponent {
             _ if self.fraction == 0.0 || !self.fraction.is_finite() => self.fraction,
             1024.. => f64::INFINITY.copysign(self.fraction),
-            -1022.. => self.fraction * 2.0f64.powi(self.exponent),
-            -1075.. => (self.fraction * 2.0f64.powi(self.exponent + 1022)) * f64::MIN_POSITIVE,
+            -1022.. => self.fraction * normal_power_of_two(self.exponent),
+            -1075.. => {
+                (self.fraction * normal_power_of_two(self.exponent + 1022)) * f64::MIN_POSITIVE
+            }
             _ => 0.0f64.copysign(self.fraction),
         }
     }
@@ -152,7 +164,7 @@ impl Add for Scaled {
         Self::normalized(
             small
                 .fraction
-                .mul_add(2.0f64.powi(difference), large.fraction),
+                .mul_add(normal_power_of_two(difference), large.fraction),
             large.exponent,
         )
     }
@@ -338,8 +350,18 @@ fn inverse_mills_correction(a: Scaled) -> Scaled {
     if x >= 1e8 {
         return Scaled::ONE / a;
     }
+    // Consecutive convergents bracket the correction. Their relative
+    // difference at the lower ends of these intervals is <3e-18 and
+    // decreases with x (their denominator polynomials have positive terms).
+    let terms = if x >= 16.0 {
+        12
+    } else if x >= 8.0 {
+        20
+    } else {
+        44
+    };
     let mut correction = 0.0;
-    for i in (1..=48).rev() {
+    for i in (1..=terms).rev() {
         correction = f64::from(i) / (x + correction);
     }
     Scaled::from(correction)
@@ -382,6 +404,29 @@ fn log_mills_slope(x: Scaled) -> Scaled {
 /// common Gaussian factor removed. Cash legs and even premiums can both
 /// underflow while their ratio is quite ordinary.
 fn elasticity_gap(m: Scaled, width: Scaled, midpoint: Scaled, y1: Scaled, y2: Scaled) -> Scaled {
+    let w = width.value();
+    // In ordinary wings this exact difference avoids five normal hazards.
+    // The minimum interval leaves room for roundoff when differencing the
+    // two small Mills corrections; narrower intervals use quadrature below.
+    if (0.001..=0.5).contains(&w) {
+        let (a, b) = (y1.value(), y2.value());
+        // Ordering both arguments together preserves a failed argument.
+        let (low, high) = if a <= b { (a, b) } else { (b, a) };
+        if low >= -32.0 && high <= -4.0 {
+            let near = -high;
+            let near_h = inverse_mills_correction(Scaled::from(near)).value();
+            let far_h = inverse_mills_correction(Scaled::from(-low)).value();
+            // R(-a) = 1/(a+h(a)); take the ratio before either tail rounds away.
+            return Scaled::from(((w + (far_h - near_h)) / (near + near_h)).ln_1p());
+        }
+        if low >= 4.0 && high <= 32.0 {
+            // d1²/2 - d2²/2 = log(F/K). The rest is the positive log
+            // CDF ratio; its difference is best formed in the smaller tails.
+            let low_tail = normal_cdf(-low);
+            let interval = low_tail - normal_cdf(-high);
+            return m.abs() + Scaled::from((interval / (1.0 - low_tail)).ln_1p());
+        }
+    }
     let relative_width = (width / (Scaled::ONE + midpoint.abs())).value();
     if relative_width < 0.1 {
         // Five-point Gauss-Legendre on the narrow interval. Differencing
@@ -977,6 +1022,57 @@ mod tests {
         assert_eq!(result.get(Delta), GreekValue::Unrepresentable);
         assert_eq!(result.get(Lambda), GreekValue::Unrepresentable);
         close(&result, Gamma, 0.0, 0.0);
+    }
+
+    #[test]
+    fn wing_mills_gaps_match_binary128_on_both_sides_of_the_shortcut() {
+        // Binary128 log(erfc(-y1/sqrt(2))/erfc(-y2/sqrt(2))) + (y1²-y2²)/2.
+        for (mid, width, expected) in [
+            (-4.125, 0.001, 2.1990951087202653e-4),
+            (-8.125, 0.01118034, 1.3372008754551322e-3),
+            (-16.125, 0.01118034, 6.881210088996629e-4),
+            (-31.75, 0.5, 1.571726282827759e-2),
+            (4.125, 0.001, 4.125080541995291e-3),
+            (4.125, 0.125, 5.156351729680115e-1),
+            (8.25, 0.5, 4.125000000000001),
+            (-16.125, 0.00099, 6.093_193_701_879_963e-5),
+            (-32.5, 0.5, 1.5355921738385408e-2),
+        ] {
+            let midpoint = Scaled::from(mid);
+            let width = Scaled::from(width);
+            for style in [-1.0, 1.0] {
+                let half = width * (style * 0.5);
+                let gap = elasticity_gap(
+                    midpoint * width * style,
+                    width,
+                    midpoint,
+                    midpoint + half,
+                    midpoint - half,
+                )
+                .value();
+                assert!(
+                    (gap - expected).abs() <= 1e-13 * expected,
+                    "{gap:e} vs {expected:e}"
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn binary_exponent_reconstruction_preserves_subnormal_and_extreme_inputs() {
+        for x in [
+            f64::from_bits(1),
+            f64::from_bits(3),
+            f64::MIN_POSITIVE.next_down(),
+            f64::MIN_POSITIVE,
+            0.125,
+            3.0,
+            f64::MAX,
+        ] {
+            for signed in [-x, x] {
+                assert_eq!(Scaled::from(signed).value().to_bits(), signed.to_bits());
+            }
+        }
     }
 
     #[test]
